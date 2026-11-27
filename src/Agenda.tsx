@@ -1,7 +1,9 @@
-import { CalendarDays, Plus } from 'lucide-react-native';
+import { useState } from 'react';
+import { CalendarDays, ChevronRight, ExternalLink, Plus } from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Action, ActionText, FileTile, reminderSource } from './components';
+import { Action, ActionText, FileTile, openReminderLink, reminderSource } from './components';
 import { dateLabel, localDay, relativeDay, timeLabel, type Reminder } from './reminders';
+import { ReminderPreview } from './ReminderPreview';
 import { color, type } from './theme';
 
 export function Agenda({
@@ -14,7 +16,14 @@ export function Agenda({
 }) {
   const upcoming = reminders.filter(item => item.dueAt > now);
   const past = reminders.filter(item => item.dueAt <= now).reverse();
-  const featured = upcoming[0];
+  const [focusedId, setFocusedId] = useState<string>();
+
+  function renderRow(item: Reminder, past = false) {
+    const focused = focusedId === item.id;
+    return <Row key={item.id} item={item} past={past} focused={focused}
+      onFocus={() => setFocusedId(focused ? undefined : item.id)}
+      onOpen={() => onOpen(item.id)} />;
+  }
   const days = new Map<number, Reminder[]>();
   for (const item of upcoming) {
     const day = localDay(new Date(item.dueAt));
@@ -42,14 +51,12 @@ export function Agenda({
               {['Today', 'Tomorrow'].includes(relativeDay(day, now)) &&
                 <Text style={type.secondary}>{dateLabel(day)}</Text>}
             </View>
-            {items.map(item => item === featured
-              ? <Featured key={item.id} item={item} onPress={() => onOpen(item.id)} />
-              : <Row key={item.id} item={item} onPress={() => onOpen(item.id)} />)}
+            {items.map(item => renderRow(item))}
           </View>
         ))}
         {!!past.length && <View style={styles.section}>
           <Text accessibilityRole="header" style={type.section}>Past reminders</Text>
-          {past.map(item => <Row key={item.id} item={item} past onPress={() => onOpen(item.id)} />)}
+          {past.map(item => renderRow(item, true))}
         </View>}
       </ScrollView>
       <View style={styles.footer}>
@@ -62,41 +69,43 @@ export function Agenda({
   );
 }
 
-function Featured({ item, onPress }: { item: Reminder; onPress: () => void }) {
+function Row({ item, past, focused, onFocus, onOpen }: {
+  item: Reminder;
+  past: boolean;
+  focused: boolean;
+  onFocus: () => void;
+  onOpen: () => void;
+}) {
+  const attachment = item.attachments[0];
+  const { url } = item;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress}
-      style={({ pressed }) => [styles.featured, pressed && styles.dimmed]}>
-      <View pointerEvents="none" style={[styles.ring, styles.outerRing]} />
-      <View pointerEvents="none" style={[styles.ring, styles.innerRing]} />
-      <View style={styles.grow}>
-        <Text style={styles.featureTime}>{timeLabel(item.dueAt)}</Text>
-        <View style={styles.featureIdentity}>
-          {!item.attachments.length && <FileTile url={item.url} idea={!item.url} />}
-          <View style={styles.grow}>
-            <Text style={styles.featureTitle} numberOfLines={2}>{item.title}</Text>
-            <Text style={styles.featureSource} numberOfLines={1}>{reminderSource(item)}</Text>
-          </View>
+    <View style={focused ? styles.focused : styles.collapsed}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: focused }} onPress={onFocus}
+        style={({ pressed }) => [styles.row, focused && styles.focusedRow, pressed && styles.dimmed]}>
+        <FileTile attachment={attachment} url={attachment ? null : url} idea={!url && !attachment} iconOnly />
+        <View style={styles.grow}>
+          <Text numberOfLines={2} style={[type.label, focused && styles.focusedText]}>{item.title}</Text>
+          <Text numberOfLines={1} style={[type.secondary, focused && styles.focusedSecondary]}>{reminderSource(item)}</Text>
         </View>
-      </View>
-      {!!item.attachments.length && <FileTile attachment={item.attachments[0]} large />}
-    </Pressable>
-  );
-}
-
-function Row({ item, past, onPress }: { item: Reminder; past?: boolean; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.dimmed]}>
-      <FileTile attachment={item.attachments[0]} url={item.attachments.length ? null : item.url} idea={!item.url && !item.attachments.length} />
-      <View style={styles.grow}>
-        <Text numberOfLines={2} style={type.label}>{item.title}</Text>
-        <Text numberOfLines={1} style={type.secondary}>{reminderSource(item)}</Text>
-      </View>
-      <View style={styles.rowTime}>
-        <Text style={[type.time, styles.alignEnd]}>{timeLabel(item.dueAt)}</Text>
-        {!!past && <Text style={[type.secondary, styles.alignEnd]}>{dateLabel(item.dueAt)}</Text>}
-      </View>
-    </Pressable>
+        <View style={styles.rowTime}>
+          <Text style={[type.time, styles.alignEnd, focused && styles.focusedText]}>{timeLabel(item.dueAt)}</Text>
+          {past && <Text style={[type.secondary, styles.alignEnd, focused && styles.focusedSecondary]}>{dateLabel(item.dueAt)}</Text>}
+        </View>
+      </Pressable>
+      {focused && <View style={styles.focusedBody}>
+        {(attachment || url) ? <ReminderPreview attachment={attachment} url={url} /> : <View style={styles.grow} />}
+        <View style={styles.controls}>
+          {url && <Pressable accessibilityRole="link" accessibilityLabel="Open link" onPress={() => openReminderLink(url)}
+            style={({ pressed }) => [styles.control, pressed && styles.dimmed]}>
+            <ExternalLink size={18} color={color.white} />
+          </Pressable>}
+          <Pressable accessibilityRole="button" accessibilityLabel="View reminder details" onPress={onOpen}
+            style={({ pressed }) => [styles.control, styles.details, pressed && styles.dimmed]}>
+            <ChevronRight size={21} color={color.brand} />
+          </Pressable>
+        </View>
+      </View>}
+    </View>
   );
 }
 
@@ -105,27 +114,19 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   section: { marginTop: 24 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 9, gap: 10 },
-  featured: {
-    overflow: 'hidden', backgroundColor: color.brand, borderRadius: 17, minHeight: 123,
-    paddingVertical: 12, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: 10,
+  collapsed: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.edge },
+  focused: { backgroundColor: color.brand, borderRadius: 16, padding: 12, marginVertical: 5 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 65, paddingVertical: 8 },
+  focusedRow: { minHeight: 44, paddingVertical: 0 },
+  focusedText: { color: color.white },
+  focusedSecondary: { color: '#C4E2D9' },
+  focusedBody: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8, marginTop: 12 },
+  controls: { flexDirection: 'row', gap: 8 },
+  control: {
+    width: 46, height: 46, alignItems: 'center', justifyContent: 'center',
+    borderRadius: 11, borderWidth: 1, borderColor: '#78A297',
   },
-  ring: {
-    position: 'absolute', borderWidth: 1, borderColor: '#DBEFE733', borderRadius: 90,
-    right: -58, top: -87, height: 168, width: 168,
-  },
-  outerRing: { height: 190, width: 190, borderRadius: 100 },
-  innerRing: { right: -51 },
-  featureTime: {
-    fontSize: 38, fontWeight: '800', letterSpacing: -1.65, color: color.white,
-    fontVariant: ['tabular-nums'], marginBottom: 5,
-  },
-  featureIdentity: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  featureTitle: { color: color.white, fontSize: 15, fontWeight: '700' },
-  featureSource: { color: '#C4E2D9', fontSize: 13, marginTop: 2 },
-  row: {
-    flexDirection: 'row', alignItems: 'center', gap: 11, minHeight: 65, paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.edge,
-  },
+  details: { backgroundColor: color.mint, borderColor: color.mint },
   rowTime: { maxWidth: '35%' },
   alignEnd: { textAlign: 'right' },
   dimmed: { opacity: 0.72 },

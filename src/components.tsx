@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { AudioLines, Clapperboard, FileText, ImageIcon, Lightbulb, Link2, Video, X } from 'lucide-react-native';
+import { ActivityIndicator, Alert, Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ArrowLeft, AudioLines, Clapperboard, FileText, ImageIcon, Lightbulb, Link2, Video, X } from 'lucide-react-native';
 import { fileType, hostName, isReel, type Attachment, type Reminder } from './reminders';
 import { color, type } from './theme';
 
@@ -32,25 +32,36 @@ export function ActionText({ children, peach = false }: { children: string; peac
   return <Text style={[styles.actionText, peach && styles.peachText]}>{children}</Text>;
 }
 
-export function Header({ title, onClose, disabled }: { title: string; onClose: () => void; disabled?: boolean }) {
+export function Header({ title, onClose, disabled, back = false }: {
+  title: string;
+  onClose: () => void;
+  disabled?: boolean;
+  back?: boolean;
+}) {
+  const Icon = back ? ArrowLeft : X;
   return (
     <View style={styles.header}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Close" disabled={disabled}
+      <Pressable accessibilityRole="button" accessibilityLabel={back ? 'Back' : 'Close'} disabled={disabled}
         hitSlop={5} onPress={onClose} style={styles.close}>
-        <X size={21} color={color.ink} />
+        <Icon size={21} color={color.ink} />
       </Pressable>
       <Text accessibilityRole="header" style={type.screenTitle}>{title}</Text>
     </View>
   );
 }
 
+export function openReminderLink(url: string) {
+  void Linking.openURL(url).catch(() => Alert.alert('Couldn’t open this link'));
+}
+
 export function FileTile({
-  attachment, url, idea = false, large = false,
+  attachment, url, idea = false, large = false, iconOnly = false,
 }: {
   attachment?: Attachment;
   url?: string | null;
   idea?: boolean;
   large?: boolean;
+  iconOnly?: boolean;
 }) {
   const [failedPreview, setFailedPreview] = useState<string | null>(null);
   const mime = attachment?.mimeType;
@@ -63,7 +74,7 @@ export function FileTile({
             : mime?.startsWith('audio/') ? AudioLines : FileText;
   const size = large ? 82 : 44;
   const preview = attachment?.previewUri;
-  const canPreview = preview && failedPreview !== preview;
+  const canPreview = !iconOnly && preview && failedPreview !== preview;
   return (
     <View
       accessible={false}

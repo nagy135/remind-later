@@ -2,7 +2,7 @@
 
 An Android app for reminders from the share sheet. Share a link, image, video, document, or text to Remind Later, or start with an idea in the app. Set a time and Android will show a local notification that opens the saved reminder.
 
-Files are copied into app storage. The next reminder shows a thumbnail for supported images and videos, a first-page preview for readable PDFs, or a file-type tile. Reminders and files are stored on the device. Android’s **Alarms & reminders** permission enables precise timing.
+Files are copied into app storage. Tap a reminder to focus it and reveal a preview, when available. The chevron opens the reminder details, and the link icon opens its URL directly. Previews support shared images, videos, readable PDFs, and public Instagram posts that provide a cover image. Reminders and files are stored on the device. Android’s **Alarms & reminders** permission enables precise timing.
 
 ## Build locally
 

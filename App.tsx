@@ -196,11 +196,12 @@ function RemindLater() {
         <Composer key={draft.id} draft={draft} busy={busy} exact={exact} active={!selected}
           onDiscard={closeDraft} onSave={item => void save(item)} />
       </View>}
-      {selected
-        ? <ReminderDetails reminder={selected} busy={busy} onClose={() => setSelectedId(undefined)}
-            onDelete={() => void remove(selected)} />
-        : !draft && <Agenda reminders={reminders} now={now} onOpen={setSelectedId} onNew={() =>
-            setDrafts(items => [...items, { id: randomUUID(), shared: false, text: '', attachments: [] }])} />}
+      {!draft && <View style={selected ? styles.hidden : styles.panel}>
+        <Agenda reminders={reminders} now={now} onOpen={setSelectedId} onNew={() =>
+          setDrafts(items => [...items, { id: randomUUID(), shared: false, text: '', attachments: [] }])} />
+      </View>}
+      {selected && <ReminderDetails reminder={selected} busy={busy} onClose={() => setSelectedId(undefined)}
+        onDelete={() => void remove(selected)} />}
     </>
   );
 }
