@@ -5,9 +5,10 @@ import { FileTile } from './components';
 import { discardReminderCover, loadReminderCover, type Reminder } from './reminders';
 import { color } from './theme';
 
-export function ReminderPreview({ reminder, detail = false }: {
+export function ReminderPreview({ reminder, detail = false, compact = false }: {
   reminder: Reminder;
   detail?: boolean;
+  compact?: boolean;
 }) {
   const { id, url, settledAt, attachments: [attachment] } = reminder;
   const [result, setResult] = useState<{ id: string; uri: string }>();
@@ -26,11 +27,11 @@ export function ReminderPreview({ reminder, detail = false }: {
   }, [reminder, attachment?.previewUri, id, settledAt]);
 
   if (!uri || failed === uri) {
-    return detail ? null : <FileTile attachment={attachment} url={attachment ? null : url} large iconOnly />;
+    return detail ? null : <FileTile attachment={attachment} url={attachment ? null : url} large={!compact} iconOnly />;
   }
 
   return (
-    <View style={[styles.preview, detail && styles.detail]} accessible={false}>
+    <View style={[styles.preview, detail && styles.detail, compact && styles.compact]} accessible={false}>
       <Image source={{ uri }} onError={() => {
         setFailed(uri);
         if (!attachment?.previewUri) void discardReminderCover(id, uri).catch(() => {});
@@ -45,6 +46,7 @@ export function ReminderPreview({ reminder, detail = false }: {
 const styles = StyleSheet.create({
   preview: { width: 102, height: 86, borderRadius: 10, overflow: 'hidden', backgroundColor: color.mint },
   detail: { width: '100%', height: 190, borderRadius: 13, marginTop: 7 },
+  compact: { width: 44, height: 44, borderRadius: 11, flexShrink: 0 },
   image: { width: '100%', height: '100%' },
   play: {
     position: 'absolute', bottom: 6, left: 6, width: 25, height: 25, borderRadius: 13,

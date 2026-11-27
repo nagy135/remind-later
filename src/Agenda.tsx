@@ -125,7 +125,9 @@ function Row({ item, now, past, focused, onFocus, onOpen, onSettle }: {
           if (event.nativeEvent.actionName === 'settle') void onSettle();
         } : undefined}
         style={({ pressed }) => [styles.row, focused && styles.focusedRow, pressed && styles.dimmed]}>
-        <FileTile attachment={attachment} url={attachment ? null : url} idea={!url && !attachment} iconOnly />
+        {!focused && url && !attachment
+          ? <ReminderPreview reminder={item} compact />
+          : <FileTile attachment={attachment} url={attachment ? null : url} idea={!url && !attachment} iconOnly />}
         <View style={styles.grow}>
           <Text numberOfLines={2} style={[type.label, focused && styles.focusedText]}>{item.title}</Text>
           <Text numberOfLines={1} style={[type.secondary, focused && styles.focusedSecondary]}>{reminderSource(item)}</Text>
