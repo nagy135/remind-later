@@ -1,5 +1,19 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+# Remind Later
 
-# remind-later
+An Android app for reminders from the share sheet. Share a link, image, video, document, or text to Remind Later, or start with an idea in the app. Set a time and Android will show a local notification that opens the saved reminder.
 
-Created in [T3 Code](https://t3.codes).
+Files are copied into app storage. The next reminder shows a thumbnail for supported images and videos, a first-page preview for readable PDFs, or a file-type tile. Reminders and files are stored on the device. Android’s **Alarms & reminders** permission enables precise timing.
+
+## Build locally
+
+Install Node.js, JDK 17, and the Android SDK. Set `ANDROID_HOME` to the SDK directory.
+
+```sh
+npm ci
+npm run typecheck
+npx expo prebuild --platform android
+cd android
+./gradlew :app:assembleRelease
+```
+
+The standalone APK is built at `android/app/build/outputs/apk/release/app-release.apk`. The generated Gradle configuration uses the development signing key. Sign distribution builds with your own key and reuse it for upgrades.

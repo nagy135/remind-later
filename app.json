@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Remind Later",
+    "slug": "remind-later",
+    "version": "1.0.0",
+    "platforms": ["android"],
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F4FAF8",
+    "icon": "./assets/android-icon.png",
+    "android": {
+      "package": "tech.infiniter.remindlater",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-foreground.png",
+        "backgroundColor": "#0D4F45"
+      },
+      "permissions": ["android.permission.SCHEDULE_EXACT_ALARM"],
+      "intentFilters": [
+        { "action": "SEND", "category": ["DEFAULT"], "data": [{ "mimeType": "*/*" }] },
+        { "action": "SEND_MULTIPLE", "category": ["DEFAULT"], "data": [{ "mimeType": "*/*" }] }
+      ]
+    },
+    "plugins": [
+      ["expo-notifications", { "color": "#0D4F45", "icon": "./assets/notification-icon.png" }],
+      ["expo-splash-screen", { "backgroundColor": "#F4FAF8", "image": "./assets/android-icon.png", "imageWidth": 112 }]
+    ]
+  }
+}

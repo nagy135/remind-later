@@ -1,0 +1,13 @@
+apply plugin: 'com.android.library'
+apply plugin: 'expo-module-gradle-plugin'
+
+group = 'tech.infiniter.remindmedia'
+version = '1.0.0'
+
+android {
+  namespace 'tech.infiniter.remindmedia'
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
