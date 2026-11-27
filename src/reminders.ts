@@ -1,3 +1,4 @@
+import { instagramLink } from './instagram';
 import * as Notifications from 'expo-notifications';
 import { openDatabaseSync } from 'expo-sqlite';
 import { requireNativeModule, type NativeModule } from 'expo';
@@ -170,10 +171,7 @@ export function findUrl(text: string) {
 }
 
 export function isReel(url?: string | null): boolean {
-  if (!url) return false;
-  const { hostname, pathname } = new URL(url);
-  return (hostname === 'instagram.com' || hostname.endsWith('.instagram.com'))
-    && /^\/reels?\//i.test(pathname);
+  return instagramLink(url)?.reel ?? false;
 }
 
 export function hostName(url: string) {

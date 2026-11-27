@@ -4,56 +4,15 @@ import { Image, StyleSheet, View } from 'react-native';
 import { Play } from 'lucide-react-native';
 import { FileTile } from './components';
 import type { Attachment } from './reminders';
+import { fetchInstagramCover, instagramLink } from './instagram';
 import { color } from './theme';
 
 const requests = new Map<string, Promise<string | null>>();
 
-function instagramPage(url?: string | null) {
-  if (!url) return null;
-  const { hostname, pathname } = new URL(url);
-  if (hostname !== 'instagram.com' && !hostname.endsWith('.instagram.com')) return null;
-  const match = /^\/(p|reel|reels|tv)\/([\w-]{1,64})\/?$/i.exec(pathname);
-  if (!match) return null;
-  const kind = match[1].toLowerCase();
-  return `https://www.instagram.com/${kind === 'reels' ? 'reel' : kind}/${match[2]}/`;
-}
-
-async function fetchCover(page: string) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5500);
-  try {
-    const response = await fetch(page, { signal: controller.signal, credentials: 'omit' });
-    if (!response.ok || !response.body) return null;
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let head = '';
-    // Preview metadata belongs in the document head. Bound how much HTML we inspect.
-    try {
-      while (head.length < 256_000 && !head.includes('</head>')) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        head += decoder.decode(value, { stream: true });
-      }
-    } finally {
-      void reader.cancel().catch(() => {});
-    }
-    const meta = head.split(/<\/head>/i, 1)[0].match(/<meta\b[^>]*\bproperty\s*=\s*["']og:image["'][^>]*>/i);
-    const content = meta?.[0].match(/\bcontent\s*=\s*(?:"([^"]+)"|'([^']+)')/i);
-    if (!content) return null;
-    const image = new URL((content[1] ?? content[2]).replace(/&amp;|&#38;/gi, '&'));
-    if (image.protocol !== 'https:' || !/(^|\.)(cdninstagram\.com|fbcdn\.net)$/i.test(image.hostname)) return null;
-    return image.href;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
 function coverFor(page: string) {
   const cached = requests.get(page);
   if (cached) return cached;
-  const request = fetchCover(page);
+  const request = fetchInstagramCover(page, fetch);
   if (requests.size >= 32) {
     const oldest = requests.keys().next().value;
     if (oldest) requests.delete(oldest);
@@ -70,7 +29,7 @@ export function ReminderPreview({ attachment, url, detail = false }: {
   url?: string | null;
   detail?: boolean;
 }) {
-  const page = attachment?.previewUri ? null : instagramPage(url);
+  const page = attachment?.previewUri ? null : (instagramLink(url)?.page ?? null);
   const [result, setResult] = useState<{ page: string; uri: string }>();
   const [failed, setFailed] = useState<string>();
   const uri = attachment?.previewUri ?? (result?.page === page ? result.uri : undefined);
