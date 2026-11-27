@@ -45,9 +45,8 @@ export function Agenda({
     const settle = () => onSettle(item);
     const row = <Row item={item} now={now} past={past} focused={focused}
       onFocus={() => setFocusedId(focused ? undefined : item.id)}
-      onOpen={() => onOpen(item.id)} onSettle={showSettled ? undefined : settle} />;
-    return showSettled ? <View key={item.id}>{row}</View>
-      : <SwipeToSettle key={item.id} onSettle={settle}>{row}</SwipeToSettle>;
+      onOpen={() => onOpen(item.id)} onSettle={settle} />;
+    return <SwipeToSettle key={item.id} onSettle={settle} restore={showSettled}>{row}</SwipeToSettle>;
   }
   const days = new Map<number, Reminder[]>();
   for (const item of upcoming) {
@@ -121,7 +120,7 @@ function Row({ item, now, past, focused, onFocus, onOpen, onSettle }: {
   return (
     <View style={focused ? styles.focused : styles.collapsed}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: focused }} onPress={onFocus}
-        accessibilityActions={onSettle ? [{ name: 'settle', label: 'Settle reminder' }] : undefined}
+        accessibilityActions={onSettle ? [{ name: 'settle', label: item.settledAt === undefined ? 'Settle reminder' : 'Restore reminder' }] : undefined}
         onAccessibilityAction={onSettle ? event => {
           if (event.nativeEvent.actionName === 'settle') void onSettle();
         } : undefined}

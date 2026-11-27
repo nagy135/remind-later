@@ -110,6 +110,22 @@ export function settleReminder(reminder: Reminder) {
   });
 }
 
+export function restoreReminder(reminder: Reminder) {
+  return serialize(async () => {
+    const restored = { ...reminder, settledAt: undefined };
+    const db = getDatabase();
+    db.runSync('UPDATE reminders SET data = ? WHERE id = ?', JSON.stringify(restored), reminder.id);
+    try {
+      if (restored.dueAt > Date.now()) await scheduleReminder(restored);
+    } catch (error) {
+      db.runSync('UPDATE reminders SET data = ? WHERE id = ?', JSON.stringify(reminder), reminder.id);
+      await Notifications.cancelScheduledNotificationAsync(reminder.id).catch(() => {});
+      throw error;
+    }
+    return restored;
+  });
+}
+
 export function deleteReminder(reminder: Reminder) {
   return serialize(() => cancelAndDelete(reminder));
 }

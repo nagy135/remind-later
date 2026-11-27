@@ -8,7 +8,7 @@ import { Agenda } from './src/Agenda';
 import { Composer } from './src/Composer';
 import { ReminderDetails } from './src/ReminderDetails';
 import {
-  deleteReminder, loadReminders, media, prepareNotifications, refreshSchedules, saveReminder, settleReminder,
+  deleteReminder, loadReminders, media, prepareNotifications, refreshSchedules, restoreReminder, saveReminder, settleReminder,
   type Draft, type Reminder,
 } from './src/reminders';
 import { color, type } from './src/theme';
@@ -169,13 +169,19 @@ function RemindLater() {
   }
 
   async function settle(item: Reminder) {
+    if (busyRef.current) return false;
+    busyRef.current = true;
+    const restoring = item.settledAt !== undefined;
     try {
-      const settled = await settleReminder(item);
-      setReminders(items => items.map(reminder => reminder.id === item.id ? settled : reminder));
+      const updated = await (restoring ? restoreReminder(item) : settleReminder(item));
+      setReminders(items => items.map(reminder => reminder.id === item.id ? updated : reminder));
+      setNow(Date.now());
       return true;
     } catch {
-      Alert.alert('Couldn’t settle the reminder', 'Try settling it again.');
+      Alert.alert(restoring ? 'Couldn’t restore the reminder' : 'Couldn’t settle the reminder', 'Try again.');
       return false;
+    } finally {
+      busyRef.current = false;
     }
   }
 
