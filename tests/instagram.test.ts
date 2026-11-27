@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fetchInstagramCover, instagramLink } from '../src/instagram.ts';
+import { fetchInstagramCover, fetchInstagramImage, instagramLink } from '../src/instagram.ts';
 
 const share = 'https://www.instagram.com/share/reel/_69O6RoGd/';
 const reel = 'https://www.instagram.com/reel/DB0YWyzPdcX/';
@@ -41,4 +41,23 @@ test('ignores login-page artwork when the share does not resolve to a public med
     return page('https://www.instagram.com/accounts/login/', `<meta property="og:image" content="${cover}">`);
   });
   assert.equal(image, null);
+});
+
+test('downloads cover bytes as a self-contained image source', async () => {
+  const bytes = Uint8Array.of(0xFF, 0xD8, 0xFF, 0xD9);
+  const image = await fetchInstagramImage(cover, async (url, init) => {
+    assert.equal(url, cover);
+    assert.equal(init.credentials, 'omit');
+    return new Response(bytes, { headers: { 'Content-Type': 'image/jpeg' } });
+  });
+  assert.equal(image, 'data:image/jpeg;base64,/9j/2Q==');
+});
+
+test('does not cache HTML or oversized covers', async () => {
+  const html = await fetchInstagramImage(cover, async () =>
+    new Response('<html></html>', { headers: { 'Content-Type': 'text/html' } }));
+  const oversized = await fetchInstagramImage(cover, async () =>
+    new Response(new Uint8Array(2 * 1024 * 1024 + 1), { headers: { 'Content-Type': 'image/jpeg' } }));
+  assert.equal(html, null);
+  assert.equal(oversized, null);
 });

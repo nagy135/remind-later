@@ -1,3 +1,5 @@
+import { fromByteArray } from 'base64-js';
+
 type InstagramLink = { page: string; reel: boolean; direct: boolean };
 
 export function instagramLink(url?: string | null): InstagramLink | null {
@@ -92,4 +94,48 @@ export async function fetchInstagramCover(page: string, fetch: FetchPage) {
     if (canonical.cover) return canonical.cover;
   }
   return (await fetchPage(direct.page + 'embed/', fetch, true)).cover;
+}
+
+type FetchImage = (url: string, init: RequestInit) => Promise<Pick<Response, 'ok' | 'headers' | 'body'>>;
+
+export async function fetchInstagramImage(url: string, fetch: FetchImage) {
+  const maxBytes = 2 * 1024 * 1024;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5500);
+  try {
+    const response = await fetch(url, { signal: controller.signal, credentials: 'omit' });
+    const mimeType = response.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
+    if (!response.ok || !response.body || !mimeType || !/^image\/[\w.+-]+$/.test(mimeType)) {
+      void response.body?.cancel().catch(() => {});
+      return null;
+    }
+
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > maxBytes) return null;
+        chunks.push(value);
+      }
+    } finally {
+      void reader.cancel().catch(() => {});
+    }
+    if (!size) return null;
+
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return `data:${mimeType};base64,${fromByteArray(bytes)}`;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
 }

@@ -139,7 +139,7 @@ function Row({ item, now, past, focused, onFocus, onOpen, onSettle }: {
         </View>
       </Pressable>
       {focused && <View style={styles.focusedBody}>
-        {(attachment || url) ? <ReminderPreview attachment={attachment} url={url} /> : <View style={styles.grow} />}
+        {(attachment || url) ? <ReminderPreview reminder={item} /> : <View style={styles.grow} />}
         <View style={styles.controls}>
           {url && <Pressable accessibilityRole="link" accessibilityLabel="Open link" onPress={() => openReminderLink(url)}
             style={({ pressed }) => [styles.control, pressed && styles.dimmed]}>

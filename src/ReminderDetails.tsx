@@ -40,7 +40,7 @@ export function ReminderDetails({
         {!!text && text !== title && text !== note && text.replace(/\/$/, '') !== url?.replace(/\/$/, '') &&
           <Text selectable style={type.body}>{text}</Text>}
         {!!note && note !== title && <Text selectable style={type.body}>{note}</Text>}
-        <ReminderPreview attachment={attachments[0]} url={url} detail />
+        <ReminderPreview reminder={reminder} detail />
         {url && (
           <Pressable accessibilityRole="link" style={styles.source}
             onPress={() => openReminderLink(url)}>

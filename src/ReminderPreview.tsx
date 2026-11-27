@@ -1,48 +1,29 @@
 import { useEffect, useState } from 'react';
-import { fetch } from 'expo/fetch';
 import { Image, StyleSheet, View } from 'react-native';
 import { Play } from 'lucide-react-native';
 import { FileTile } from './components';
-import type { Attachment } from './reminders';
-import { fetchInstagramCover, instagramLink } from './instagram';
+import { discardReminderCover, loadReminderCover, type Reminder } from './reminders';
 import { color } from './theme';
 
-const requests = new Map<string, Promise<string | null>>();
-
-function coverFor(page: string) {
-  const cached = requests.get(page);
-  if (cached) return cached;
-  const request = fetchInstagramCover(page, fetch);
-  if (requests.size >= 32) {
-    const oldest = requests.keys().next().value;
-    if (oldest) requests.delete(oldest);
-  }
-  requests.set(page, request);
-  void request.then(cover => {
-    if (!cover && requests.get(page) === request) requests.delete(page);
-  });
-  return request;
-}
-
-export function ReminderPreview({ attachment, url, detail = false }: {
-  attachment?: Attachment;
-  url?: string | null;
+export function ReminderPreview({ reminder, detail = false }: {
+  reminder: Reminder;
   detail?: boolean;
 }) {
-  const page = attachment?.previewUri ? null : (instagramLink(url)?.page ?? null);
-  const [result, setResult] = useState<{ page: string; uri: string }>();
+  const { id, url, settledAt, attachments: [attachment] } = reminder;
+  const [result, setResult] = useState<{ id: string; uri: string }>();
   const [failed, setFailed] = useState<string>();
-  const uri = attachment?.previewUri ?? (result?.page === page ? result.uri : undefined);
+  const cover = settledAt === undefined && result?.id === id ? result.uri : undefined;
+  const uri = attachment?.previewUri ?? cover;
   const localVideo = attachment?.previewUri && attachment.mimeType.startsWith('video/');
 
   useEffect(() => {
-    if (!page) return;
+    if (attachment?.previewUri || settledAt !== undefined) return;
     let active = true;
-    void coverFor(page).then(uri => {
-      if (active && uri) setResult({ page, uri });
-    });
+    void loadReminderCover(reminder).then(uri => {
+      if (active && uri) setResult({ id, uri });
+    }).catch(() => {});
     return () => { active = false; };
-  }, [page]);
+  }, [reminder, attachment?.previewUri, id, settledAt]);
 
   if (!uri || failed === uri) {
     return detail ? null : <FileTile attachment={attachment} url={attachment ? null : url} large iconOnly />;
@@ -52,7 +33,7 @@ export function ReminderPreview({ attachment, url, detail = false }: {
     <View style={[styles.preview, detail && styles.detail]} accessible={false}>
       <Image source={{ uri }} onError={() => {
         setFailed(uri);
-        if (page) requests.delete(page);
+        if (!attachment?.previewUri) void discardReminderCover(id, uri).catch(() => {});
       }} style={styles.image} resizeMode={attachment?.mimeType === 'application/pdf' ? 'contain' : 'cover'} />
       {localVideo && <View style={styles.play}>
         <Play size={13} fill={color.white} color={color.white} />

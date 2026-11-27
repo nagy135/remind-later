@@ -1,7 +1,8 @@
-import { instagramLink } from './instagram';
+import { fetchInstagramCover, fetchInstagramImage, instagramLink } from './instagram';
 import * as Notifications from 'expo-notifications';
 import { openDatabaseSync } from 'expo-sqlite';
 import { requireNativeModule, type NativeModule } from 'expo';
+import { fetch } from 'expo/fetch';
 
 export type Attachment = {
   id: string;
@@ -44,6 +45,7 @@ export const media = requireNativeModule<MediaModule>('RemindMedia');
 
 let database: ReturnType<typeof openDatabaseSync> | undefined;
 let operations: Promise<unknown> = Promise.resolve();
+const coverRequests = new Map<string, Promise<string | null>>();
 
 function serialize<T>(operation: () => Promise<T>) {
   const result = operations.then(operation);
@@ -61,6 +63,10 @@ function getDatabase() {
         due_at INTEGER NOT NULL,
         data TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS reminder_covers (
+        reminder_id TEXT PRIMARY KEY,
+        uri TEXT NOT NULL
+      );
     `);
     database = db;
   }
@@ -71,6 +77,38 @@ export function loadReminders(): Reminder[] {
   return getDatabase()
     .getAllSync<{ data: string }>('SELECT data FROM reminders ORDER BY due_at')
     .map(row => JSON.parse(row.data) as Reminder);
+}
+
+export async function loadReminderCover({ id, url, settledAt }: Reminder) {
+  const link = instagramLink(url);
+  if (!link || settledAt !== undefined) return null;
+  const pending = coverRequests.get(id);
+  if (pending) return pending;
+
+  const db = getDatabase();
+  const row = db.getFirstSync<{ uri: string | null }>(`
+    SELECT reminder_covers.uri FROM reminders
+    LEFT JOIN reminder_covers ON reminder_covers.reminder_id = reminders.id
+    WHERE reminders.id = ? AND json_extract(reminders.data, '$.settledAt') IS NULL
+  `, id);
+  if (!row || row.uri) return row?.uri ?? null;
+
+  const request = fetchInstagramCover(link.page, fetch).then(async remote => {
+    if (!remote || coverRequests.get(id) !== request) return null;
+    const uri = await fetchInstagramImage(remote, fetch);
+    // Settlement or deletion may have happened while the image was downloading.
+    if (!uri || coverRequests.get(id) !== request) return null;
+    db.runSync('INSERT INTO reminder_covers (reminder_id, uri) VALUES (?, ?)', id, uri);
+    return uri;
+  }).finally(() => {
+    if (coverRequests.get(id) === request) coverRequests.delete(id);
+  });
+  coverRequests.set(id, request);
+  return request;
+}
+
+export async function discardReminderCover(id: string, uri: string) {
+  getDatabase().runSync('DELETE FROM reminder_covers WHERE reminder_id = ? AND uri = ?', id, uri);
 }
 
 export function saveReminder(reminder: Reminder) {
@@ -100,11 +138,15 @@ export function settleReminder(reminder: Reminder) {
     const db = getDatabase();
     await Notifications.cancelScheduledNotificationAsync(reminder.id);
     try {
-      db.runSync('UPDATE reminders SET data = ? WHERE id = ?', JSON.stringify(settled), reminder.id);
+      db.withTransactionSync(() => {
+        db.runSync('UPDATE reminders SET data = ? WHERE id = ?', JSON.stringify(settled), reminder.id);
+        db.runSync('DELETE FROM reminder_covers WHERE reminder_id = ?', reminder.id);
+      });
     } catch (error) {
       if (!reminder.settledAt && reminder.dueAt > Date.now()) await scheduleReminder(reminder).catch(() => {});
       throw error;
     }
+    coverRequests.delete(reminder.id);
     await Notifications.dismissNotificationAsync(reminder.id).catch(() => {});
     return settled;
   });
@@ -134,11 +176,15 @@ async function cancelAndDelete(reminder: Reminder) {
   await Notifications.cancelScheduledNotificationAsync(reminder.id);
   const db = getDatabase();
   try {
-    db.runSync('DELETE FROM reminders WHERE id = ?', reminder.id);
+    db.withTransactionSync(() => {
+      db.runSync('DELETE FROM reminders WHERE id = ?', reminder.id);
+      db.runSync('DELETE FROM reminder_covers WHERE reminder_id = ?', reminder.id);
+    });
   } catch (error) {
     if (!reminder.settledAt && reminder.dueAt > Date.now()) await scheduleReminder(reminder).catch(() => {});
     throw error;
   }
+  coverRequests.delete(reminder.id);
   await Notifications.dismissNotificationAsync(reminder.id).catch(() => {});
   removeAttachments(reminder.attachments);
 }
