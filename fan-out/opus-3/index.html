@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dusk Timetable</title>
+<style>
+  :root{
+    --plum:#24152F;      /* screen base */
+    --plum-2:#33203F;    /* raised surface */
+    --plum-3:#45304F;    /* chip / outline */
+    --lilac:#CDBBD8;     /* secondary text */
+    --milk:#F6EEF3;      /* primary text */
+    --marigold:#F4B33E;  /* accent / action */
+    --ink:#2A1A08;       /* text on marigold */
+    --reel:#E2577F;      /* reel glyph */
+    --file:#7FB8D6;      /* file glyph */
+    --idea:#A7D08A;      /* idea glyph */
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:transparent}
+  body{
+    font-family:"Google Sans","Product Sans",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:12px 0;
+  }
+  .stage{
+    display:flex;gap:20px;justify-content:center;align-items:flex-start;flex-wrap:wrap;
+    padding:0 12px;
+  }
+  .phone{
+    width:322px;height:700px;flex:none;
+    background:var(--plum);color:var(--milk);
+    border-radius:38px;
+    border:9px solid #120A18;
+    box-shadow:0 0 0 1px #3A2846, 0 18px 40px rgba(36,21,47,.35);
+    position:relative;overflow:hidden;
+    display:flex;flex-direction:column;
+  }
+  /* status bar */
+  .status{
+    height:34px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 22px 0 24px;font-size:13px;font-weight:500;color:var(--milk);flex:none;
+  }
+  .status .cam{width:10px;height:10px;border-radius:50%;background:#0B060E;position:absolute;left:50%;top:12px;transform:translateX(-50%)}
+  .status .sys{display:flex;gap:6px;align-items:center}
+  .status svg{display:block}
+  .gesture{height:20px;flex:none;display:flex;justify-content:center;align-items:center}
+  .gesture i{width:108px;height:4px;border-radius:2px;background:var(--lilac);opacity:.55}
+
+  /* ---------- Screen 1: list ---------- */
+  .top{padding:14px 22px 6px;display:flex;align-items:flex-end;justify-content:space-between}
+  .top h1{font-size:30px;font-weight:500;letter-spacing:-.5px;line-height:1}
+  .iconbtn{width:40px;height:40px;border-radius:20px;display:grid;place-items:center;color:var(--lilac)}
+  .day{font-size:14px;font-weight:500;color:var(--marigold);padding:16px 22px 8px}
+  .rail{position:relative;padding:0 14px 0 0}
+  .row{display:grid;grid-template-columns:60px 1fr;align-items:stretch;min-height:68px}
+  .time{
+    text-align:right;padding:13px 10px 0 0;font-size:17px;font-weight:500;
+    font-variant-numeric:tabular-nums;letter-spacing:-.3px;color:var(--milk);
+    position:relative;
+  }
+  .time small{display:block;font-size:11px;font-weight:400;color:var(--lilac);letter-spacing:0;margin-top:2px}
+  .item{
+    min-width:0;background:var(--plum-2);border-radius:18px;padding:10px 10px;margin-bottom:8px;
+    display:flex;gap:10px;align-items:center;
+  }
+  .glyph{width:42px;height:42px;border-radius:12px;flex:none;display:grid;place-items:center}
+  .glyph.reel{background:linear-gradient(150deg,#F7A35C 0%,#E2577F 55%,#8D3FC4 100%);color:#fff}
+  .glyph.file{background:#1E3644;color:var(--file)}
+  .glyph.idea{background:#26361F;color:var(--idea)}
+  .item .txt{min-width:0}
+  .item b{display:block;font-size:15px;font-weight:500;line-height:1.25;color:var(--milk);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item span{display:block;font-size:12.5px;color:var(--lilac);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item.next{background:var(--marigold)}
+  .item.next b{color:var(--ink)}
+  .item.next span{color:#5A3E12}
+  .fab{
+    position:absolute;right:18px;bottom:38px;height:56px;padding:0 20px 0 16px;border-radius:18px;
+    background:var(--marigold);color:var(--ink);display:flex;align-items:center;gap:10px;
+    font-size:15px;font-weight:500;box-shadow:0 6px 16px rgba(10,4,14,.45);
+  }
+  .list-body{flex:1;overflow:hidden}
+
+  /* ---------- Screen 2: composer ---------- */
+  .appbar{display:flex;align-items:center;gap:6px;padding:8px 10px 4px 8px}
+  .appbar h2{font-size:20px;font-weight:500}
+  .compose{flex:1;padding:6px 18px 0;display:flex;flex-direction:column}
+  .source{
+    background:var(--plum-2);border-radius:22px;padding:10px;display:flex;gap:12px;align-items:center;
+  }
+  .thumb{
+    width:66px;height:96px;border-radius:14px;flex:none;position:relative;overflow:hidden;
+    background:
+      radial-gradient(circle at 70% 28%,#FFD58A 0 13%,transparent 14%),
+      linear-gradient(180deg,#F7A35C 0%,#E2577F 52%,#5B2A86 100%);
+  }
+  .thumb::after{ /* hills */
+    content:"";position:absolute;left:-10px;right:-10px;bottom:-14px;height:46px;border-radius:50% 50% 0 0;background:#2C1640;
+  }
+  .thumb .play{position:absolute;left:8px;top:8px;z-index:1;color:#fff}
+  .source .meta{min-width:0}
+  .badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:var(--reel);
+    background:#3E1F33;border-radius:8px;padding:3px 8px 3px 6px}
+  .source b{display:block;font-size:15.5px;font-weight:500;margin-top:7px;line-height:1.25}
+  .source .meta>span:not(.badge){display:block;font-size:12.5px;color:var(--lilac);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .label{font-size:14px;font-weight:500;color:var(--lilac);margin:20px 4px 10px}
+  .quick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .q{
+    border:1.5px solid var(--plum-3);border-radius:16px;padding:11px 13px;
+  }
+  .q b{display:block;font-size:14px;font-weight:500;color:var(--milk)}
+  .q span{display:block;font-size:19px;font-weight:500;font-variant-numeric:tabular-nums;margin-top:3px;letter-spacing:-.3px;color:var(--milk)}
+  .q.on{background:var(--milk);border-color:var(--milk)}
+  .q.on b{color:#5A4766}
+  .q.on span{color:var(--plum)}
+  .custom{
+    margin-top:8px;border:1.5px dashed var(--plum-3);border-radius:16px;padding:13px 14px;
+    display:flex;align-items:center;gap:12px;font-size:15px;font-weight:500;color:var(--milk)
+  }
+  .custom svg{color:var(--marigold)}
+  .custom .chev{margin-left:auto;color:var(--lilac)}
+  .note{
+    margin-top:14px;border-radius:16px;background:var(--plum-2);padding:14px;
+    font-size:14.5px;color:var(--lilac);
+  }
+  .save{
+    margin:auto 0 12px;height:56px;border-radius:28px;background:var(--marigold);color:var(--ink);
+    display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:500;
+  }
+  .when{font-variant-numeric:tabular-nums;font-weight:400;opacity:.75}
+
+  @media (max-width:420px){
+    body{padding:8px 0}
+    .stage{gap:20px;padding:0 8px}
+    .phone{width:min(322px,100%);}
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <!-- ============ Screen 1: Saved reminders ============ -->
+  <section class="phone" aria-label="Saved reminders">
+    <div class="status"><span>14:05</span><i class="cam"></i>
+      <span class="sys">
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 11 0 3.4a10.6 10.6 0 0 1 15 0z"/></svg>
+        <svg width="22" height="11" viewBox="0 0 22 11"><rect x=".5" y=".5" width="18" height="10" rx="2.5" fill="none" stroke="currentColor"/><rect x="2" y="2" width="12" height="7" rx="1.2" fill="currentColor"/><rect x="19.6" y="3.5" width="1.6" height="4" rx=".8" fill="currentColor"/></svg>
+      </span>
+    </div>
+
+    <div class="list-body">
+      <div class="top">
+        <h1>Later</h1>
+        <span class="iconbtn" aria-label="Search">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+        </span>
+      </div>
+
+      <div class="day">Today</div>
+      <div class="rail">
+        <div class="row">
+          <div class="time">15:00</div>
+          <div class="item next">
+            <div class="glyph reel"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg></div>
+            <div class="txt"><b>Chili oil noodles</b><span>Reel · @noodlelab</span></div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="time">18:30</div>
+          <div class="item">
+            <div class="glyph file"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg></div>
+            <div class="txt"><b>Lease_renewal.pdf</b><span>PDF · 1.2 MB</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="day">Tomorrow</div>
+      <div class="rail">
+        <div class="row">
+          <div class="time">09:00</div>
+          <div class="item">
+            <div class="glyph idea"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></div>
+            <div class="txt"><b>Call Mia re cabin</b><span>Idea</span></div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="time">20:00</div>
+          <div class="item">
+            <div class="glyph reel"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg></div>
+            <div class="txt"><b>Mobility flow</b><span>Reel · @move.daily</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="day">Sat 30 Nov</div>
+      <div class="rail">
+        <div class="row">
+          <div class="time">10:00</div>
+          <div class="item">
+            <div class="glyph file"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m5 18 5-5 3 3 2.5-2.5L20 18"/></svg></div>
+            <div class="txt"><b>Market stall photo</b><span>Photo</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fab">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      New idea
+    </div>
+    <div class="gesture"><i></i></div>
+  </section>
+
+  <!-- ============ Screen 2: Incoming Reel composer ============ -->
+  <section class="phone" aria-label="Remind me about this Reel">
+    <div class="status"><span>14:05</span><i class="cam"></i>
+      <span class="sys">
+        <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><path d="M7.5 11 0 3.4a10.6 10.6 0 0 1 15 0z"/></svg>
+        <svg width="22" height="11" viewBox="0 0 22 11"><rect x=".5" y=".5" width="18" height="10" rx="2.5" fill="none" stroke="currentColor"/><rect x="2" y="2" width="12" height="7" rx="1.2" fill="currentColor"/><rect x="19.6" y="3.5" width="1.6" height="4" rx=".8" fill="currentColor"/></svg>
+      </span>
+    </div>
+
+    <div class="appbar">
+      <span class="iconbtn" aria-label="Close" style="color:var(--milk)">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </span>
+      <h2>Remind me</h2>
+    </div>
+
+    <div class="compose">
+      <div class="source">
+        <div class="thumb"><svg class="play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg></div>
+        <div class="meta">
+          <span class="badge">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></svg>
+            Instagram Reel
+          </span>
+          <b>Sunset ridge trail, Madeira</b>
+          <span>instagram.com/reel/C9xQ2…</span>
+        </div>
+      </div>
+
+      <div class="label">When</div>
+      <div class="quick">
+        <div class="q"><b>In 1 hour</b><span>15:05</span></div>
+        <div class="q on"><b>This evening</b><span>20:00</span></div>
+        <div class="q"><b>Tomorrow</b><span>09:00</span></div>
+        <div class="q"><b>Saturday</b><span>10:00</span></div>
+      </div>
+      <div class="custom">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+        Pick date &amp; time
+        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>
+      </div>
+
+      <div class="note">Add a note</div>
+
+      <div class="save">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>
+        Save reminder <span class="when">· 20:00</span>
+      </div>
+    </div>
+    <div class="gesture"><i></i></div>
+  </section>
+
+</div>
+</body>
+</html>

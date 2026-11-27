@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remind Later · Postmark</title>
+<style>
+  :root{
+    --porcelain:#E9EFF7;
+    --paper:#FFFFFF;
+    --ink:#0F1D45;
+    --ink-2:#4A5679;
+    --line:#D3DCEA;
+    --cobalt:#2B4FE0;
+    --cobalt-soft:#DCE4FF;
+    --marigold:#FFB21F;
+    --marigold-soft:#FFF1D2;
+    --font: "Google Sans", "Roboto Flex", Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  .stage{display:flex;flex-wrap:wrap;justify-content:center;gap:24px;padding:4px 0 8px;font-family:var(--font);-webkit-font-smoothing:antialiased}
+  .phone{width:min(340px,100%);border-radius:34px;padding:7px;background:#1A1F2B;box-shadow:0 1px 0 #3a4152 inset,0 18px 40px -18px rgba(15,29,69,.55)}
+  .screen{position:relative;height:700px;border-radius:28px;overflow:hidden;background:var(--porcelain);color:var(--ink);display:flex;flex-direction:column}
+  .status{height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 20px 0 22px;font-size:13px;font-weight:600;letter-spacing:.01em}
+  .status .cam{width:10px;height:10px;border-radius:50%;background:#1A1F2B;position:absolute;left:50%;top:10px;transform:translateX(-50%)}
+  .status .sys{display:flex;gap:6px;align-items:center}
+  .gesture{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:108px;height:4px;border-radius:2px;background:var(--ink);opacity:.8}
+  svg{display:block}
+
+  /* ---------- list ---------- */
+  .appbar{display:flex;align-items:center;justify-content:space-between;padding:14px 20px 8px}
+  .appbar h1{font-size:34px;line-height:1;font-weight:800;letter-spacing:-.03em}
+  .iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+  .list{flex:1;overflow:hidden;padding:4px 14px 0}
+  .day{font-size:14px;font-weight:700;color:var(--ink-2);padding:16px 8px 8px}
+  .item{display:flex;align-items:center;gap:12px;background:var(--paper);border-radius:20px;padding:12px 12px 12px 12px;margin-bottom:8px;position:relative}
+  .thumb{flex:none;width:52px;height:64px;border-radius:12px;display:grid;place-items:center;position:relative;overflow:hidden}
+  .thumb.reel{background:radial-gradient(circle at 30% 25%,#F7D9A6 0 18%,transparent 19%),linear-gradient(160deg,#C9853F 0%,#7A3E1D 55%,#2B1A12 100%)}
+  .thumb.reel::after{content:"";position:absolute;inset:auto 0 0 0;height:40%;background:linear-gradient(transparent,rgba(0,0,0,.45))}
+  .thumb .play{position:relative;z-index:1;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center}
+  .thumb.file{background:var(--cobalt-soft);color:var(--cobalt);height:52px}
+  .thumb.idea{background:var(--marigold-soft);color:#8A5A00;height:52px}
+  .body{flex:1;min-width:0}
+  .title{font-size:16px;font-weight:650;line-height:1.25;letter-spacing:-.005em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .src{font-size:13px;color:var(--ink-2);margin-top:3px;display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* the postmark */
+  .stamp{flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;text-align:center;position:relative;color:var(--ink)}
+  .stamp::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px dashed var(--marigold)}
+  .stamp::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--marigold-soft)}
+  .stamp span{position:relative;z-index:1;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1}
+  .stamp small{display:block;font-size:10px;font-weight:700;color:var(--ink-2);margin-top:2px;letter-spacing:0}
+  .stamp.soon::before{border-style:solid;border-color:var(--cobalt)}
+  .stamp.soon::after{background:var(--cobalt)}
+  .stamp.soon span,.stamp.soon small{color:#fff}
+  .fab{position:absolute;right:18px;bottom:30px;height:56px;padding:0 22px 0 18px;border-radius:18px;background:var(--ink);color:#fff;display:flex;align-items:center;gap:10px;font-size:16px;font-weight:650;box-shadow:0 10px 22px -10px rgba(15,29,69,.7)}
+
+  /* ---------- composer ---------- */
+  .topbar{display:flex;align-items:center;gap:6px;padding:8px 12px 4px}
+  .topbar h2{font-size:20px;font-weight:700;letter-spacing:-.01em}
+  .compose{flex:1;padding:6px 16px 0;display:flex;flex-direction:column}
+  .source{background:var(--paper);border-radius:22px;padding:12px;display:flex;gap:12px;align-items:stretch}
+  .source .thumb{width:76px;height:112px;border-radius:14px}
+  .source .thumb .play{width:30px;height:30px}
+  .source .meta{flex:1;min-width:0;display:flex;flex-direction:column}
+  .badge{display:inline-flex;align-self:flex-start;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#B3245F;background:#FCE4EE;border-radius:8px;padding:4px 8px}
+  .field{margin-top:8px;font-size:17px;font-weight:650;line-height:1.25;letter-spacing:-.01em;border-bottom:2px solid var(--cobalt);padding-bottom:4px}
+  .url{margin-top:auto;font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .label{font-size:14px;font-weight:700;color:var(--ink-2);margin:20px 4px 10px}
+  .times{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .time{background:var(--paper);border-radius:18px;padding:12px 14px;border:2px solid transparent;position:relative}
+  .time b{display:block;font-size:22px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1}
+  .time i{font-style:normal;display:block;font-size:13.5px;color:var(--ink-2);margin-top:3px;font-weight:500}
+  .time.on{background:var(--marigold-soft);border-color:var(--marigold)}
+  .time.on::after{content:"";position:absolute;top:10px;right:10px;width:18px;height:18px;border-radius:50%;background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/12px no-repeat}
+  .custom{margin-top:8px;background:var(--paper);border-radius:18px;padding:0 14px;height:56px;display:flex;align-items:center;gap:12px;font-size:16px;font-weight:600}
+  .custom .chev{margin-left:auto;color:var(--ink-2)}
+  .save{margin-top:auto;margin-bottom:30px;height:58px;border-radius:20px;background:var(--cobalt);color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px;font-weight:700;box-shadow:0 12px 24px -12px rgba(43,79,224,.8)}
+  .save span{opacity:.75;font-weight:600}
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <!-- ===== Saved reminders ===== -->
+  <div class="phone" aria-label="Saved reminders screen">
+    <div class="screen">
+      <div class="status"><span>14:42</span><span class="cam"></span>
+        <span class="sys">
+          <svg width="15" height="12" viewBox="0 0 16 12"><path d="M8 11.5L.5 3.6a10.8 10.8 0 0115 0z" fill="#0F1D45"/></svg>
+          <svg width="20" height="11" viewBox="0 0 22 12"><rect x=".5" y=".5" width="18" height="11" rx="3" fill="none" stroke="#0F1D45"/><rect x="2" y="2" width="12" height="8" rx="1.6" fill="#0F1D45"/><rect x="19.5" y="4" width="2" height="4" rx="1" fill="#0F1D45"/></svg>
+        </span>
+      </div>
+
+      <div class="appbar">
+        <h1>Later</h1>
+        <div class="iconbtn" aria-label="Search">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        </div>
+      </div>
+
+      <div class="list">
+        <div class="day">Today</div>
+
+        <div class="item">
+          <div class="thumb reel"><div class="play"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2.5 1.2v7.6L8.8 5z" fill="#0F1D45"/></svg></div></div>
+          <div class="body">
+            <div class="title">Sourdough scoring technique</div>
+            <div class="src">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#B3245F" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></svg>
+              Reel · @crumb.club
+            </div>
+          </div>
+          <div class="stamp soon"><span>18:30</span></div>
+        </div>
+
+        <div class="item">
+          <div class="thumb file">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/></svg>
+          </div>
+          <div class="body">
+            <div class="title">Lease renewal.pdf</div>
+            <div class="src">PDF · 2.4 MB</div>
+          </div>
+          <div class="stamp"><span>21:00</span></div>
+        </div>
+
+        <div class="day">Tomorrow</div>
+
+        <div class="item">
+          <div class="thumb idea">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0012 3z"/></svg>
+          </div>
+          <div class="body">
+            <div class="title">Book the cabin for the long weekend</div>
+            <div class="src">Idea</div>
+          </div>
+          <div class="stamp"><span>09:00</span></div>
+        </div>
+
+        <div class="day">Saturday</div>
+
+        <div class="item">
+          <div class="thumb reel" style="background:linear-gradient(200deg,#7FB6A4 0%,#2F6A63 55%,#123331 100%)"><div class="play"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2.5 1.2v7.6L8.8 5z" fill="#0F1D45"/></svg></div></div>
+          <div class="body">
+            <div class="title">Balcony herb planter build</div>
+            <div class="src">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#B3245F" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></svg>
+              Reel · @potandplot
+            </div>
+          </div>
+          <div class="stamp"><span>10:00</span></div>
+        </div>
+      </div>
+
+      <div class="fab">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        New idea
+      </div>
+      <div class="gesture"></div>
+    </div>
+  </div>
+
+  <!-- ===== Incoming Reel composer ===== -->
+  <div class="phone" aria-label="Incoming Instagram Reel reminder screen">
+    <div class="screen">
+      <div class="status"><span>14:42</span><span class="cam"></span>
+        <span class="sys">
+          <svg width="15" height="12" viewBox="0 0 16 12"><path d="M8 11.5L.5 3.6a10.8 10.8 0 0115 0z" fill="#0F1D45"/></svg>
+          <svg width="20" height="11" viewBox="0 0 22 12"><rect x=".5" y=".5" width="18" height="11" rx="3" fill="none" stroke="#0F1D45"/><rect x="2" y="2" width="12" height="8" rx="1.6" fill="#0F1D45"/><rect x="19.5" y="4" width="2" height="4" rx="1" fill="#0F1D45"/></svg>
+        </span>
+      </div>
+
+      <div class="topbar">
+        <div class="iconbtn" aria-label="Close">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </div>
+        <h2>Remind me</h2>
+      </div>
+
+      <div class="compose">
+        <div class="source">
+          <div class="thumb reel"><div class="play"><svg width="13" height="13" viewBox="0 0 10 10"><path d="M2.5 1.2v7.6L8.8 5z" fill="#0F1D45"/></svg></div></div>
+          <div class="meta">
+            <span class="badge">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></svg>
+              Instagram Reel
+            </span>
+            <div class="field">Sourdough scoring technique</div>
+            <div class="url">instagram.com/reel/C9kQ2mXr…</div>
+          </div>
+        </div>
+
+        <div class="label">When</div>
+        <div class="times">
+          <div class="time"><b>15:42</b><i>In 1 hour</i></div>
+          <div class="time on"><b>18:30</b><i>This evening</i></div>
+          <div class="time"><b>09:00</b><i>Tomorrow</i></div>
+          <div class="time"><b>10:00</b><i>Saturday</i></div>
+        </div>
+        <div class="custom">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2B4FE0" stroke-width="2.2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+          Pick date &amp; time
+          <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+        </div>
+
+        <div class="save">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a1.9 1.9 0 003.4 0"/></svg>
+          Save reminder <span>18:30</span>
+        </div>
+      </div>
+      <div class="gesture"></div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

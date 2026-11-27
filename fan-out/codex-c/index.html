@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Date Rail · Remind Later</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Avenir Next", "Roboto", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .screens {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 340px));
+      justify-content: center;
+      gap: 16px;
+    }
+
+    .phone {
+      --paper: #f7f6fc;
+      --ink: #22223c;
+      --quiet: #595970;
+      --rule: #dad9e7;
+      --indigo: #41388f;
+      --wash: #e9e5fb;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      isolation: isolate;
+      min-width: 0;
+      min-height: 622px;
+      overflow: hidden;
+      border-radius: 31px;
+      border: 1px solid #c5c3d4;
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    .status {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 22px 0;
+      height: 35px;
+      font: 650 12px/1 system-ui, sans-serif;
+    }
+
+    .status-signals {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    svg { display: block; }
+    .icons { position: absolute; width: 0; height: 0; }
+    .icon { width: 20px; height: 20px; flex: none; }
+    .status .icon { width: 13px; height: 13px; }
+
+    .screen-content { padding: 16px 20px 20px; }
+
+    .android-nav {
+      margin-top: auto;
+      padding: 10px 0 9px;
+    }
+
+    .gesture {
+      display: block;
+      margin: auto;
+      width: 102px;
+      height: 4px;
+      border-radius: 3px;
+      background: currentColor;
+      opacity: .75;
+    }
+
+    h1, h2, p { margin: 0; }
+
+    button {
+      appearance: none;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    button:focus-visible { outline: 2px solid var(--indigo); outline-offset: 3px; }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .wordmark {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .wordmark .icon { color: var(--indigo); }
+
+    .add {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 12px;
+      gap: 5px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--indigo);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .add .icon { width: 16px; height: 16px; }
+
+    h1 {
+      font-size: clamp(30px, 5.5vw, 38px);
+      font-weight: 650;
+      line-height: 1.12;
+      letter-spacing: -.055em;
+    }
+
+    .day {
+      display: grid;
+      grid-template-columns: 46px minmax(0, 1fr);
+      border-top: 1px solid var(--rule);
+    }
+
+    .agenda { margin-top: 23px; }
+
+    .day-stamp {
+      padding: 17px 4px 0 0;
+      color: var(--quiet);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .day-stamp strong {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--indigo);
+      font-size: 21px;
+      line-height: 1;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -.035em;
+    }
+
+    .day-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      border-left: 1px solid var(--rule);
+    }
+
+    .reminder {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr) auto;
+      min-height: 67px;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0 8px 9px;
+    }
+
+    .reminder + .reminder { border-top: 1px solid var(--rule); }
+
+    .kind {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      color: var(--indigo);
+      background: var(--wash);
+    }
+
+    .kind .icon { width: 18px; height: 18px; }
+    .kind.file { background: #dcece7; color: #245a4b; }
+    .kind.idea { background: #f1e8d7; color: #694b16; }
+
+    .item-title {
+      display: block;
+      font-size: 14px;
+      line-height: 1.2;
+      font-weight: 650;
+      letter-spacing: -.015em;
+    }
+
+    .item-source {
+      display: block;
+      margin-top: 4px;
+      color: var(--quiet);
+      font-size: 11px;
+      line-height: 1.2;
+    }
+
+    .reminder > time {
+      color: var(--quiet);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 650;
+    }
+
+    .today .day-stamp strong {
+      width: 35px;
+      padding: 6px 0;
+      margin-top: -4px;
+      border-radius: 9px;
+      background: var(--indigo);
+      color: #fff;
+      text-align: center;
+    }
+
+    .back {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      margin-left: -6px;
+      margin-bottom: 20px;
+      border: 0;
+      border-radius: 14px;
+      background: transparent;
+    }
+
+    .composer .screen-content { padding-bottom: 14px; }
+
+    .share {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      align-items: center;
+      margin-top: 17px;
+      gap: 11px;
+    }
+
+    .share .kind { width: 44px; height: 44px; border-radius: 12px; }
+
+    .share .item-title { font-size: 15px; }
+
+    .share .item-source {
+      margin-top: 5px;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .when {
+      margin-top: 21px;
+      padding: 14px;
+      border-radius: 18px;
+      background: var(--wash);
+      color: var(--indigo);
+    }
+
+    .when time { display: block; }
+
+    .when strong {
+      font-size: 40px;
+      line-height: 1;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -.055em;
+    }
+
+    .when .date {
+      display: block;
+      margin-top: 5px;
+      font-weight: 650;
+      font-size: 13px;
+    }
+
+    .time-choices {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .time-choices button {
+      min-height: 44px;
+      padding: 4px;
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      background: transparent;
+      font-size: 11px;
+      font-weight: 650;
+    }
+
+    .time-choices button[aria-pressed="true"] {
+      border-color: var(--indigo);
+      background: var(--wash);
+      color: var(--indigo);
+    }
+
+    .custom {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 49px;
+      margin-top: 8px;
+      padding: 0 2px;
+      border: 0;
+      border-bottom: 1px solid var(--rule);
+      background: transparent;
+      text-align: left;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .custom .icon { width: 18px; height: 18px; color: var(--indigo); }
+    .custom .chevron { margin-left: auto; width: 15px; height: 15px; }
+
+    .compose-actions { padding: 0 20px; margin-top: auto; }
+
+    .save {
+      display: block;
+      min-height: 49px;
+      width: 100%;
+      border: 0;
+      border-radius: 15px;
+      background: var(--indigo);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .composer .android-nav { margin-top: 0; }
+
+    @media (max-width: 570px) {
+      .screens { grid-template-columns: minmax(0, 340px); }
+    }
+
+    @media (max-width: 310px) {
+      .screen-content { padding-inline: 14px; }
+      .compose-actions { padding-inline: 14px; }
+      .reminder { gap: 5px; padding-left: 5px; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="wifi" viewBox="0 0 16 16">
+      <path fill="currentColor" d="M.7 5.5a11.1 11.1 0 0 1 14.6 0L8 14z"/>
+    </symbol>
+    <symbol id="signal" viewBox="0 0 16 16">
+      <path fill="currentColor" d="M2 14 14 2v12z"/>
+    </symbol>
+    <symbol id="battery" viewBox="0 0 16 16">
+      <path fill="currentColor" d="M6 1h4v2h2v12H4V3h2z"/>
+    </symbol>
+    <symbol id="bell" viewBox="0 0 24 24">
+      <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M18 9a6 6 0 0 0-12 0v4l-2 3h16l-2-3V9ZM10 20h4"/>
+    </symbol>
+    <symbol id="plus" viewBox="0 0 24 24">
+      <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M12 5v14M5 12h14"/>
+    </symbol>
+    <symbol id="back" viewBox="0 0 24 24">
+      <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m12 5-7 7 7 7M5 12h14"/>
+    </symbol>
+    <symbol id="reel" viewBox="0 0 24 24">
+      <rect fill="none" stroke="currentColor" stroke-width="1.7" x="3.5" y="4" width="17" height="16" rx="4"/>
+      <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M4 9h16M8 4l3 5m3-5 3 5m-6 3 4 2.5-4 2.5z"/>
+    </symbol>
+    <symbol id="file" viewBox="0 0 24 24">
+      <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M6 3.5h8l4 4v13H6zm8 0v4h4M9 12h6m-6 4h6"/>
+    </symbol>
+    <symbol id="idea" viewBox="0 0 24 24">
+      <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M9 16c0-2-3-3-3-7a6 6 0 0 1 12 0c0 4-3 5-3 7ZM9 19h6m-5 3h4"/>
+    </symbol>
+    <symbol id="calendar" viewBox="0 0 24 24">
+      <rect fill="none" stroke="currentColor" stroke-width="1.7" x="4" y="6" width="16" height="14" rx="2"/>
+      <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M8 4v4m8-4v4M4 11h16"/>
+    </symbol>
+    <symbol id="chevron" viewBox="0 0 24 24">
+      <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6"/>
+    </symbol>
+  </svg>
+  <main class="screens" aria-label="Date Rail concept">
+    <section class="phone" aria-labelledby="reminders">
+      <div class="status" aria-hidden="true">
+        <span>9:41</span>
+        <div class="status-signals">
+          <svg class="icon"><use href="#wifi"/></svg>
+          <svg class="icon"><use href="#signal"/></svg>
+          <svg class="icon"><use href="#battery"/></svg>
+        </div>
+      </div>
+      <div class="screen-content">
+        <div class="topline">
+          <div class="wordmark"><svg class="icon" aria-hidden="true"><use href="#bell"/></svg>Remind Later</div>
+          <button class="add" type="button" aria-label="New reminder">
+            <svg class="icon" aria-hidden="true"><use href="#plus"/></svg>New
+          </button>
+        </div>
+        <h1 id="reminders">Reminders</h1>
+        <div class="agenda">
+          <div class="day today">
+            <h2 class="day-stamp"><strong>27</strong>Today</h2>
+            <ul class="day-list">
+              <li class="reminder">
+                <span class="kind"><svg class="icon" aria-hidden="true"><use href="#reel"/></svg></span>
+                <span><span class="item-title">Coffee walk</span><span class="item-source">Instagram Reel</span></span>
+                <time datetime="2026-11-27T11:30">11:30</time>
+              </li>
+              <li class="reminder">
+                <span class="kind file"><svg class="icon" aria-hidden="true"><use href="#file"/></svg></span>
+                <span><span class="item-title">Print tickets</span><span class="item-source">tickets.pdf</span></span>
+                <time datetime="2026-11-27T16:00">16:00</time>
+              </li>
+            </ul>
+          </div>
+          <div class="day">
+            <h2 class="day-stamp"><strong>28</strong>Sat</h2>
+            <ul class="day-list">
+              <li class="reminder">
+                <span class="kind idea"><svg class="icon" aria-hidden="true"><use href="#idea"/></svg></span>
+                <span><span class="item-title">Try a Sunday swim</span><span class="item-source">Idea</span></span>
+                <time datetime="2026-11-28T09:00">09:00</time>
+              </li>
+            </ul>
+          </div>
+          <div class="day">
+            <h2 class="day-stamp"><strong>30</strong>Mon</h2>
+            <ul class="day-list">
+              <li class="reminder">
+                <span class="kind file"><svg class="icon" aria-hidden="true"><use href="#file"/></svg></span>
+                <span><span class="item-title">Review the floor plan</span><span class="item-source">studio.png</span></span>
+                <time datetime="2026-11-30T18:15">18:15</time>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="android-nav" aria-hidden="true"><span class="gesture"></span></div>
+    </section>
+
+    <section class="phone composer" aria-labelledby="set-reminder">
+      <div class="status" aria-hidden="true">
+        <span>9:41</span>
+        <div class="status-signals">
+          <svg class="icon"><use href="#wifi"/></svg>
+          <svg class="icon"><use href="#signal"/></svg>
+          <svg class="icon"><use href="#battery"/></svg>
+        </div>
+      </div>
+      <div class="screen-content">
+        <button class="back" type="button" aria-label="Back">
+          <svg class="icon" aria-hidden="true"><use href="#back"/></svg>
+        </button>
+        <h1 id="set-reminder">Set reminder</h1>
+        <div class="share">
+          <span class="kind"><svg class="icon" aria-hidden="true"><use href="#reel"/></svg></span>
+          <div>
+            <p class="item-title">Instagram Reel</p>
+            <p class="item-source">instagram.com/reel/DTH43zk</p>
+          </div>
+        </div>
+        <div class="when" aria-label="Selected reminder time">
+          <time datetime="2026-11-27T10:41"><strong>10:41</strong><span class="date">Today, 27 Nov</span></time>
+        </div>
+        <div class="time-choices" role="group" aria-label="Quick times">
+          <button type="button" aria-pressed="true">In 1 hour</button>
+          <button type="button" aria-pressed="false">Tonight</button>
+          <button type="button" aria-pressed="false">Tomorrow</button>
+        </div>
+        <button class="custom" type="button">
+          <svg class="icon" aria-hidden="true"><use href="#calendar"/></svg>
+          Choose date &amp; time
+          <svg class="icon chevron" aria-hidden="true"><use href="#chevron"/></svg>
+        </button>
+      </div>
+      <div class="compose-actions"><button class="save" type="button">Save reminder</button></div>
+      <div class="android-nav" aria-hidden="true"><span class="gesture"></span></div>
+    </section>
+  </main>
+</body>
+</html>

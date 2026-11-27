@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evergreen | Remind Later</title>
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 15px/1.35 "Avenir Next", Avenir, system-ui, sans-serif; }
+:root {
+  --ink: #172e29;
+  --lagoon: #153c38;
+  --fern: #346252;
+  --mint: #d4f3b0;
+  --foam: #f0f6ee;
+  --line: #c6d8ca;
+}
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; color: inherit; border: 0; }
+button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+main {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 350px));
+  justify-content: center;
+  gap: 14px;
+  padding: 8px 0;
+}
+.phone {
+  min-height: 664px;
+  border-radius: 32px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #688376;
+  background: var(--lagoon);
+  color: var(--foam);
+  color-scheme: dark;
+}
+.status {
+  height: 40px;
+  flex: none;
+  padding: 12px 21px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  font-size: 12px;
+  font-weight: 700;
+}
+.signal { display: flex; align-items: center; gap: 4px; height: 15px; }
+.wifi {
+  height: 9px;
+  width: 12px;
+  background: currentColor;
+  clip-path: polygon(0 7%, 21% 0, 79% 0, 100% 7%, 50% 100%);
+}
+.cell { height: 8px; width: 9px; background: currentColor; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.battery { height: 9px; width: 6px; border-radius: 1px; background: currentColor; position: relative; margin-left: 1px; }
+.battery:before { content: ""; position: absolute; top: -2px; width: 3px; height: 2px; left: 1.5px; background: currentColor; }
+.agenda-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 22px 20px 30px; }
+.agenda-header h1 { color: #f9fdf6; font-size: clamp(28px, 5vw, 36px); font-weight: 650; letter-spacing: -.07em; white-space: nowrap; }
+.add { min-width: 44px; height: 44px; border-radius: 50%; background: var(--mint); color: var(--ink); font: 28px/1 system-ui, sans-serif; padding: 0 0 3px; }
+.agenda { display: flex; flex-direction: column; flex: 1; padding: 21px 17px 0; background: var(--foam); color: var(--ink); border-radius: 26px 26px 0 0; }
+.day + .day { padding-top: 28px; }
+.day h2 { padding: 0 7px 11px; font-size: 13px; color: var(--fern); font-weight: 750; }
+.entry {
+  min-height: 55px;
+  display: grid;
+  grid-template-columns: 59px minmax(0, 1fr);
+  align-items: stretch;
+}
+.entry time {
+  position: relative;
+  padding: 13px 9px 0 7px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fern);
+  font-size: 13px;
+  font-weight: 700;
+}
+.entry time::after { content: ""; position: absolute; right: 0; top: 17px; height: 7px; width: 7px; background: var(--foam); border: 1.5px solid #759787; border-radius: 50%; }
+.entry:not(:last-child) time::before { content: ""; position: absolute; width: 1px; background: var(--line); top: 24px; bottom: -17px; right: 4px; }
+.entry.next time::after { background: #416b49; border-color: #416b49; }
+.entry-info { min-width: 0; margin-left: 5px; padding: 11px 8px 10px 11px; border-radius: 12px; }
+.next .entry-info { background: #ddedcf; }
+.entry h3 { font-size: 15px; font-weight: 700; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry p { color: var(--fern); font-size: 12px; margin-top: 3px; }
+.bottom { height: 27px; display: grid; place-items: center; flex: none; }
+.bottom::after { content: ""; background: currentColor; opacity: .78; border-radius: 99px; height: 4px; width: 104px; }
+.agenda .bottom { margin-top: auto; }
+.compose-header { display: flex; align-items: center; padding: 8px 19px 13px; gap: 12px; }
+.compose-header h2 { font-size: 23px; font-weight: 650; letter-spacing: -.05em; }
+.dismiss { width: 33px; height: 33px; background: #254b46; border-radius: 50%; font: 23px/1 system-ui, sans-serif; padding: 0 0 2px; }
+.compose { flex: 1; display: flex; flex-direction: column; padding: 0 20px; }
+.source { display: flex; align-items: center; gap: 11px; border: 1px solid #5d7f72; border-radius: 13px; padding: 8px; }
+.source-icon { display: grid; flex: 0 0 36px; height: 35px; place-items: center; background: #315950; border-radius: 8px; }
+.play { width: 17px; height: 15px; border: 1px solid currentColor; border-radius: 4px; position: relative; }
+.play::after { content: ""; position: absolute; top: 3px; left: 6px; width: 5px; height: 7px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.source-text { min-width: 0; }
+.source h3 { font-size: 14px; letter-spacing: -.01em; }
+.source p { font-size: 11px; color: #c1dbcd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+.clock {
+  position: relative;
+  width: 180px;
+  aspect-ratio: 1;
+  margin: 22px auto 20px;
+  border-radius: 50%;
+  background: #214943;
+  border: 1px solid #698979;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.clock::before {
+  position: absolute;
+  content: "";
+  inset: 7px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from -1deg, #769786 0deg 2deg, transparent 2deg 15deg);
+  mask-image: radial-gradient(farthest-side, transparent calc(100% - 7px), black calc(100% - 6px));
+}
+.clock::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  bottom: 7px;
+  background: var(--mint);
+  border-radius: 50%;
+}
+.clock strong { font-size: 45px; font-weight: 650; letter-spacing: -.09em; line-height: 1.08; font-variant-numeric: tabular-nums; }
+.clock span { font-size: 12px; color: #cae4d3; margin-top: 4px; }
+.presets { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; }
+.presets button { min-height: 42px; border: 1px solid #799889; border-radius: 10px; background: transparent; font-size: 12px; font-weight: 650; white-space: nowrap; }
+.presets .selected { background: var(--mint); color: var(--ink); border-color: var(--mint); }
+.line-action { display: flex; min-height: 43px; width: 100%; align-items: center; justify-content: space-between; background: transparent; border-bottom: 1px solid #51766a; font-size: 14px; padding: 0 2px; text-align: left; }
+.line-action:first-of-type { margin-top: 9px; }
+.line-action span { color: #c1dbcd; font: 23px/1 system-ui, sans-serif; }
+.save { margin-top: auto; min-height: 49px; border-radius: 13px; background: var(--mint); color: var(--ink); font-weight: 750; width: 100%; }
+.spacer { min-height: 13px; }
+@media (max-width: 590px) {
+  main { grid-template-columns: minmax(0, 350px); }
+  .agenda-header h1 { font-size: 35px; }
+}
+@media (max-width: 300px) {
+  .agenda-header h1 { font-size: 29px; }
+  .presets button { font-size: 11px; }
+}
+</style>
+</head>
+<body>
+<main aria-label="Evergreen design for Remind Later">
+  <section class="phone" aria-label="Saved reminders">
+    <div class="status" aria-hidden="true">
+      <span>14:30</span>
+      <div class="signal"><i class="wifi"></i><i class="cell"></i><i class="battery"></i></div>
+    </div>
+    <header class="agenda-header">
+      <h1>Remind Later</h1>
+      <button class="add" type="button" aria-label="New reminder">+</button>
+    </header>
+    <div class="agenda">
+      <section class="day">
+        <h2>Today</h2>
+        <article class="entry next">
+          <time datetime="18:00">18:00</time>
+          <div class="entry-info"><h3>How to fix a loose hinge</h3><p>Instagram Reel</p></div>
+        </article>
+        <article class="entry">
+          <time datetime="20:00">20:00</time>
+          <div class="entry-info"><h3>Workshop floor plan</h3><p>PDF</p></div>
+        </article>
+      </section>
+      <section class="day">
+        <h2>Tomorrow</h2>
+        <article class="entry">
+          <time datetime="09:00">09:00</time>
+          <div class="entry-info"><h3>Try pegboard shelves</h3><p>Idea</p></div>
+        </article>
+        <article class="entry">
+          <time datetime="16:30">16:30</time>
+          <div class="entry-info"><h3>Paint samples</h3><p>Photo</p></div>
+        </article>
+      </section>
+      <div class="bottom" aria-hidden="true"></div>
+    </div>
+  </section>
+  <section class="phone" aria-label="Schedule a shared reel">
+    <div class="status" aria-hidden="true">
+      <span>14:30</span>
+      <div class="signal"><i class="wifi"></i><i class="cell"></i><i class="battery"></i></div>
+    </div>
+    <header class="compose-header">
+      <button class="dismiss" type="button" aria-label="Close">×</button>
+      <h2>Set reminder</h2>
+    </header>
+    <div class="compose">
+      <div class="source">
+        <span class="source-icon" aria-hidden="true"><i class="play"></i></span>
+        <div class="source-text"><h3>Instagram Reel</h3><p>instagram.com/reel/DB78qk7</p></div>
+      </div>
+      <div class="clock" aria-label="Selected time, today at 18:00">
+        <strong>18:00</strong><span>Today</span>
+      </div>
+      <div class="presets" role="group" aria-label="Quick times">
+        <button type="button" aria-pressed="false">In 1 hour</button>
+        <button type="button" class="selected" aria-pressed="true">Tonight</button>
+        <button type="button" aria-pressed="false">Tomorrow</button>
+      </div>
+      <button class="line-action" type="button">Choose date &amp; time<span aria-hidden="true">›</span></button>
+      <button class="line-action" type="button">Add a note<span aria-hidden="true">+</span></button>
+      <div class="spacer"></div>
+      <button class="save" type="button">Save reminder</button>
+    </div>
+    <div class="bottom" aria-hidden="true"></div>
+  </section>
+</main>
+</body>
+</html>

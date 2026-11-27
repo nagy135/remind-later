@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blue Hour · Remind Later</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; }
+  button { font: inherit; color: inherit; }
+  button:focus-visible { outline: 3px solid #595ac6; outline-offset: 2px; }
+  .screens { display: flex; justify-content: center; align-items: start; flex-wrap: wrap; gap: 14px; max-width: 720px; margin-inline: auto; }
+  .screen {
+    --canvas: #f3f4fb;
+    --ink: #202541;
+    --muted: #555a71;
+    --rule: #d9dced;
+    --night: #2a305d;
+    --accent: #ffd370;
+    width: min(345px, 100%);
+    min-height: 624px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid #d0d4e7;
+    border-radius: 30px;
+    background: var(--canvas);
+    color: var(--ink);
+  }
+  .status {
+    height: 38px;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .status-icons { display: flex; align-items: center; gap: 4px; }
+  .wifi { width: 13px; height: 9px; background: currentColor; border-radius: 50% 50% 0 0; clip-path: polygon(0 4%, 100% 4%, 50% 100%); }
+  .signal { width: 10px; height: 8px; background: currentColor; clip-path: polygon(0 100%, 100% 0, 100% 100%); }
+  .battery { width: 6px; height: 9px; border-radius: 1px; margin-left: 1px; background: currentColor; position: relative; }
+  .battery::before { content: ""; position: absolute; top: -2px; left: 1px; width: 4px; height: 1px; background: currentColor; }
+  .content { padding: 0 20px; }
+  h1 { margin: 18px 0 20px; font-size: 34px; font-weight: 770; letter-spacing: -0.055em; line-height: 1.08; }
+  h2 { margin: 0; font-size: 13px; font-weight: 750; line-height: 1.4; }
+  .tabs { display: flex; align-items: center; gap: 23px; border-bottom: 1px solid var(--rule); }
+  .tab {
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    padding: 6px 0 9px;
+    line-height: 1;
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--muted);
+  }
+  .tab[aria-current] { border-color: var(--night); color: var(--ink); font-weight: 780; }
+  .day { margin-top: 22px; }
+  .day h2 { color: var(--night); margin-bottom: 6px; }
+  .agenda { margin: 0; padding: 0; list-style: none; }
+  .agenda li {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    padding: 8px 0;
+  }
+  .agenda li + li { border-top: 1px solid var(--rule); }
+  .category {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    color: var(--night);
+    background: #e2e6fa;
+  }
+  .category.file { background: #e2ecea; color: #31564d; }
+  .category.note { background: #f4e9cd; color: #64512d; }
+  .item-title { display: block; font-size: 14px; line-height: 1.3; font-weight: 750; }
+  .item-source { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; font-weight: 500; }
+  .agenda time { color: var(--night); white-space: nowrap; font-size: 11px; font-weight: 750; font-variant-numeric: tabular-nums; }
+  .glyph { position: relative; display: inline-block; width: 17px; height: 17px; }
+  .glyph.reel { border: 1.5px solid currentColor; border-radius: 4px; }
+  .glyph.reel::before { content: ""; position: absolute; inset: 3px 0 auto; border-top: 1.5px solid; }
+  .glyph.reel::after { content: ""; position: absolute; left: 5px; top: 6px; border: 3px solid transparent; border-left: 5px solid currentColor; border-right: 0; }
+  .glyph.document { width: 13px; border: 1.5px solid currentColor; border-radius: 2px; }
+  .glyph.document::after { content: ""; position: absolute; inset: 5px 2px 4px; border-block: 1.5px solid; }
+  .glyph.pencil { width: 4px; height: 14px; border: 1.5px solid currentColor; border-radius: 1px 1px 2px 2px; transform: rotate(38deg); }
+  .glyph.photo { width: 17px; height: 14px; border: 1.5px solid currentColor; border-radius: 3px; overflow: hidden; }
+  .glyph.photo::after { content: ""; position: absolute; inset: 4px 0 0; background: currentColor; clip-path: polygon(0 100%, 32% 23%, 50% 60%, 73% 9%, 100% 100%); }
+  .glyph.calendar { width: 15px; height: 14px; border: 1.5px solid currentColor; border-radius: 3px; }
+  .glyph.calendar::before { content: ""; position: absolute; inset: 3px 0 auto; border-top: 1.5px solid; }
+  .glyph.calendar::after { content: ""; position: absolute; top: -3px; left: 3px; right: 3px; height: 4px; border-inline: 1.5px solid; }
+  .glyph.clock { width: 15px; height: 15px; border: 1.5px solid currentColor; border-radius: 50%; }
+  .glyph.clock::after { content: ""; position: absolute; top: 2px; left: 5px; width: 3px; height: 4px; border-left: 1.5px solid; border-bottom: 1.5px solid; }
+  .footer { margin-top: auto; padding: 20px 20px 0; }
+  .primary {
+    display: flex;
+    width: 100%;
+    min-height: 49px;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 13px;
+    background: var(--accent);
+    color: #2c241b;
+    font-size: 14px;
+    font-weight: 780;
+  }
+  .plus { font-size: 21px; font-weight: 500; line-height: 1; margin-top: -2px; }
+  .gesture { width: 95px; height: 4px; margin: 13px auto 9px; border-radius: 5px; background: var(--ink); }
+  .editor h1 { margin: 0; font-size: 29px; letter-spacing: -0.049em; }
+  .editor-heading { display: flex; align-items: center; gap: 9px; margin: 12px 0 17px; }
+  .dismiss {
+    border: 0;
+    background: transparent;
+    display: grid;
+    place-items: center;
+    flex: 0 0 33px;
+    height: 38px;
+    margin-left: -7px;
+    padding: 0;
+    font-size: 24px;
+    font-weight: 450;
+  }
+  .attachment {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px;
+    border: 1px solid var(--rule);
+    border-radius: 14px;
+  }
+  .attachment .category { background: var(--night); color: #eef0ff; }
+  .schedule {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 8px;
+    margin-top: 15px;
+    border-radius: 16px;
+    background: var(--night);
+    color: #f9f9ff;
+    padding: 13px 14px;
+  }
+  .schedule-label { display: flex; align-items: center; gap: 7px; margin: 0 0 4px; color: #dfe3fa; font-size: 12px; }
+  .schedule time { font-size: 35px; font-weight: 730; line-height: 1; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; }
+  .schedule time span { font-size: 15px; letter-spacing: 0; }
+  .schedule-date { margin: 0 0 2px; color: #dfe3fa; font-size: 12px; white-space: nowrap; }
+  .presets { display: flex; gap: 6px; margin: 12px 0 5px; }
+  .preset {
+    flex: 1 1 auto;
+    min-height: 37px;
+    padding: 5px;
+    border: 1px solid var(--rule);
+    background: transparent;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .preset[aria-pressed="true"] { background: #e1e5f9; border-color: #b8c1e5; color: #272e64; font-weight: 780; }
+  .settings-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 43px;
+    padding: 0 2px;
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    background: transparent;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 690;
+  }
+  .settings-row .glyph { flex: 0 0 auto; margin-inline: 3px; }
+  .settings-row .glyph.pencil { margin-inline: 8px 9px; }
+  .settings-row .chevron { width: 7px; height: 7px; margin-left: auto; margin-right: 4px; border-right: 1.5px solid; border-top: 1.5px solid; transform: rotate(45deg); }
+  .settings-row.note-action { color: var(--muted); }
+  @media (max-width: 325px) {
+    .content, .footer { padding-inline: 14px; }
+    .agenda li { gap: 7px; }
+    .schedule time { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+<main class="screens" aria-label="Blue Hour Android concept">
+  <section class="screen" aria-label="Saved reminders screen">
+    <div class="status" aria-hidden="true">
+      <span>3:15</span>
+      <span class="status-icons"><i class="wifi"></i><i class="signal"></i><i class="battery"></i></span>
+    </div>
+    <div class="content">
+      <h1>Remind Later</h1>
+      <div class="tabs" aria-label="Reminder views">
+        <button class="tab" type="button" aria-current="page">Upcoming</button>
+        <button class="tab" type="button">Done</button>
+      </div>
+      <section class="day" aria-labelledby="today">
+        <h2 id="today">Today</h2>
+        <ul class="agenda">
+          <li>
+            <span class="category" aria-hidden="true"><i class="glyph reel"></i></span>
+            <span><strong class="item-title">Studio lighting tips</strong><span class="item-source">Instagram Reel</span></span>
+            <time datetime="16:15">4:15 PM</time>
+          </li>
+          <li>
+            <span class="category file" aria-hidden="true"><i class="glyph document"></i></span>
+            <span><strong class="item-title">Repair estimate</strong><span class="item-source">PDF</span></span>
+            <time datetime="18:30">6:30 PM</time>
+          </li>
+        </ul>
+      </section>
+      <section class="day" aria-labelledby="tomorrow">
+        <h2 id="tomorrow">Tomorrow</h2>
+        <ul class="agenda">
+          <li>
+            <span class="category note" aria-hidden="true"><i class="glyph pencil"></i></span>
+            <span><strong class="item-title">Try a wall-mounted shelf</strong><span class="item-source">Idea</span></span>
+            <time datetime="09:00">9:00 AM</time>
+          </li>
+          <li>
+            <span class="category" aria-hidden="true"><i class="glyph photo"></i></span>
+            <span><strong class="item-title">Paint swatches</strong><span class="item-source">Photo</span></span>
+            <time datetime="16:00">4:00 PM</time>
+          </li>
+        </ul>
+      </section>
+    </div>
+    <footer class="footer">
+      <button class="primary" type="button"><span class="plus" aria-hidden="true">+</span>New reminder</button>
+      <div class="gesture" aria-hidden="true"></div>
+    </footer>
+  </section>
+
+  <section class="screen editor" aria-label="Schedule a shared Instagram reel">
+    <div class="status" aria-hidden="true">
+      <span>3:15</span>
+      <span class="status-icons"><i class="wifi"></i><i class="signal"></i><i class="battery"></i></span>
+    </div>
+    <div class="content">
+      <header class="editor-heading">
+        <button class="dismiss" type="button" aria-label="Close">×</button>
+        <h1>Set reminder</h1>
+      </header>
+      <div class="attachment">
+        <span class="category" aria-hidden="true"><i class="glyph reel"></i></span>
+        <span><strong class="item-title">Instagram Reel</strong><span class="item-source">instagram.com/reel/…</span></span>
+      </div>
+      <div class="schedule">
+        <div>
+          <p class="schedule-label"><i class="glyph clock" aria-hidden="true"></i>Remind me at</p>
+          <time datetime="16:15">4:15 <span>PM</span></time>
+        </div>
+        <p class="schedule-date">Today, Nov 27</p>
+      </div>
+      <div class="presets" aria-label="Quick reminder times">
+        <button class="preset" type="button" aria-pressed="true">In 1 hour</button>
+        <button class="preset" type="button" aria-pressed="false">Tonight</button>
+        <button class="preset" type="button" aria-pressed="false">Tomorrow</button>
+      </div>
+      <button class="settings-row" type="button"><i class="glyph calendar" aria-hidden="true"></i>Choose date &amp; time<i class="chevron" aria-hidden="true"></i></button>
+      <button class="settings-row note-action" type="button"><i class="glyph pencil" aria-hidden="true"></i>Add a note</button>
+    </div>
+    <footer class="footer">
+      <button class="primary" type="button">Save reminder</button>
+      <div class="gesture" aria-hidden="true"></div>
+    </footer>
+  </section>
+</main>
+</body>
+</html>

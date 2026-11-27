@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daybook | Remind Later</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      color-scheme: light;
+      --paper: #f5f4fc;
+      --white: #fff;
+      --ink: #241c3f;
+      --secondary: #665f77;
+      --line: #e0dcf0;
+      --lilac: #e6dfff;
+      --violet: #4d337d;
+      --orange: #ffb262;
+    }
+    body { margin: 0; }
+    .pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 328px));
+      gap: 16px;
+      justify-content: center;
+    }
+    .device {
+      min-width: 0;
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid #c9c1d9;
+      border-radius: 28px;
+      min-height: 624px;
+      display: flex;
+      flex-direction: column;
+      padding-inline: 18px;
+      font: 500 14px/1.35 "Avenir Next", "Roboto", system-ui, sans-serif;
+    }
+    .symbols { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .icon {
+      width: 20px;
+      height: 20px;
+      flex: none;
+      display: block;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+    .status {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 40px;
+      padding-inline: 7px;
+      color: var(--ink);
+      font: 650 12px/1 system-ui, sans-serif;
+    }
+    .status-icons { width: 48px; height: 13px; fill: currentColor; }
+    .top {
+      display: flex;
+      min-height: 70px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    h1, h2, p { margin: 0; }
+    h1 {
+      font-size: 31px;
+      line-height: 1.1;
+      font-weight: 650;
+      letter-spacing: -1.5px;
+    }
+    .back {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 42px;
+      margin-left: -6px;
+    }
+    .back + h1 { font-size: 27px; letter-spacing: -1px; }
+    .day-group + .day-group { margin-top: 21px; }
+    .day-title {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 0 1px 9px;
+    }
+    .day-title h2 { font-size: 16px; font-weight: 650; letter-spacing: -.2px; }
+    .day-title time { color: var(--secondary); font-size: 11px; font-weight: 650; }
+    .items {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+    }
+    .item {
+      min-height: 76px;
+      padding: 10px 10px 10px 11px;
+      display: grid;
+      grid-template-columns: 66px minmax(0, 1fr) 34px;
+      align-items: center;
+      gap: 8px;
+    }
+    .item + .item { border-top: 1px solid var(--line); }
+    .hour {
+      align-self: stretch;
+      display: grid;
+      place-content: center start;
+      min-width: 0;
+      padding-right: 6px;
+      border-right: 1px solid var(--line);
+      font-weight: 650;
+      font-size: 12px;
+      color: var(--violet);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .description { min-width: 0; }
+    .description strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 650;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+    .description small {
+      display: block;
+      margin-top: 4px;
+      color: var(--secondary);
+      font-size: 11px;
+      font-weight: 580;
+      overflow-wrap: anywhere;
+    }
+    .tile {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 11px;
+      color: var(--violet);
+      background: var(--lilac);
+    }
+    .tile .icon { width: 17px; height: 17px; }
+    .tile.idea { color: #754015; background: #ffe6cd; }
+    .tile.file { color: #244a61; background: #dcecf6; }
+    .tile.photo { color: #245044; background: #ddeee7; }
+    .source {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-height: 70px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      padding: 10px;
+      border-radius: 16px;
+    }
+    .source .tile { width: 44px; height: 44px; border-radius: 13px; }
+    .source .tile .icon { width: 24px; height: 24px; }
+    .source strong { font-size: 14px; }
+    .source .tail { margin-left: auto; width: 17px; height: 17px; color: var(--secondary); }
+    .schedule { margin-top: 29px; }
+    .schedule h2 { font-size: 17px; letter-spacing: -.35px; font-weight: 650; margin-bottom: 11px; }
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+      padding: 4px;
+      border-radius: 15px;
+      background: #edeaf8;
+    }
+    .preset {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 42px;
+      color: var(--secondary);
+      text-align: center;
+      padding: 0 3px;
+      font-weight: 680;
+      font-size: 11px;
+      border-radius: 11px;
+    }
+    .preset.selected { color: var(--violet); background: var(--white); box-shadow: 0 1px 4px #3d2c671a; }
+    .preset .icon { width: 13px; height: 13px; stroke-width: 2.25; }
+    .date-control {
+      position: relative;
+      min-height: 148px;
+      margin-top: 14px;
+      background: var(--lilac);
+      color: var(--violet);
+      border-radius: 19px;
+      padding: 14px 15px;
+    }
+    .date-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 650;
+      font-size: 12px;
+    }
+    .date-label .icon { width: 16px; height: 16px; }
+    .readout {
+      font-size: clamp(27px, 6vw, 34px);
+      font-weight: 670;
+      letter-spacing: -1.4px;
+      line-height: 1.13;
+      margin-top: 18px;
+    }
+    .readout-date { font-size: 13px; font-weight: 650; margin-top: 2px; }
+    .date-control .chevron { position: absolute; right: 13px; bottom: 28px; }
+    .note {
+      min-height: 48px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 12px;
+      padding-inline: 2px;
+      color: var(--secondary);
+      font-size: 13px;
+      font-weight: 650;
+    }
+    .note .icon { width: 15px; height: 15px; }
+    .bottom {
+      margin-top: auto;
+      padding-top: 17px;
+      display: grid;
+      gap: 14px;
+      padding-bottom: 10px;
+    }
+    .action {
+      width: 100%;
+      min-height: 49px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: var(--violet);
+      color: var(--white);
+      font-size: 14px;
+      font-weight: 650;
+    }
+    .action.save { background: var(--orange); color: #352214; }
+    .action .icon { width: 18px; height: 18px; stroke-width: 2; }
+    .gesture {
+      justify-self: center;
+      background: var(--ink);
+      width: 80px;
+      height: 4px;
+      border-radius: 20px;
+      opacity: .84;
+    }
+    @media (max-width: 590px) {
+      .pair { grid-template-columns: minmax(0, 328px); }
+    }
+    @media (max-width: 310px) {
+      .device { padding-inline: 12px; }
+      .item { grid-template-columns: 60px minmax(0, 1fr) 34px; gap: 6px; }
+      .top { gap: 4px; }
+      h1 { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="status" viewBox="0 0 48 13">
+      <path d="M1 10.5h11V1L1 10.5Zm14-6.5a10 10 0 0 1 13 0l-6.5 7L15 4Z"/>
+      <rect x="34" y="2.5" width="10" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.1"/>
+      <path d="M35.5 4h7v5h-7zM44 4.5h2v4h-2z"/>
+    </symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="m11 6-6 6 6 6m-6-6h14"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+    <symbol id="file" viewBox="0 0 24 24"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10m-7-7 7 7h-7V3ZM8 14h8m-8 3h5"/></symbol>
+    <symbol id="image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 16-5-5-8 9"/></symbol>
+    <symbol id="idea" viewBox="0 0 24 24"><path d="M8.5 17c0-2-2.5-3-2.5-6a6 6 0 0 1 12 0c0 3-2.5 4-2.5 6H8.5Zm1 4h5"/></symbol>
+    <symbol id="reel" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M4 8h16M8 3l3 5m3-5 3 5m-7 3 5 3-5 3v-6Z"/></symbol>
+    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></symbol>
+    <symbol id="bell" viewBox="0 0 24 24"><path d="M5 16.5h14c-2-1.5-2-3-2-6a5 5 0 1 0-10 0c0 3 0 4.5-2 6ZM10 20a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M13 5h6v6m0-6-8 8m7 0v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  </svg>
+  <main class="pair">
+    <section class="device" aria-label="Reminders list mockup">
+      <div class="status" aria-hidden="true"><span>4:07</span><svg class="status-icons"><use href="#status"/></svg></div>
+      <header class="top"><h1>Remind Later</h1></header>
+      <section class="day-group">
+        <header class="day-title"><h2>Today</h2><time datetime="2026-11-27">Fri, Nov 27</time></header>
+        <ol class="items">
+          <li class="item">
+            <time class="hour" datetime="2026-11-27T18:00">6:00 PM</time>
+            <span class="description"><strong>Build a window shelf</strong><small>Idea</small></span>
+            <span class="tile idea"><svg class="icon" aria-hidden="true"><use href="#idea"/></svg></span>
+          </li>
+          <li class="item">
+            <time class="hour" datetime="2026-11-27T20:30">8:30 PM</time>
+            <span class="description"><strong>Tram route</strong><small>Photo</small></span>
+            <span class="tile photo"><svg class="icon" aria-hidden="true"><use href="#image"/></svg></span>
+          </li>
+        </ol>
+      </section>
+      <section class="day-group">
+        <header class="day-title"><h2>Tomorrow</h2><time datetime="2026-11-28">Sat, Nov 28</time></header>
+        <ol class="items">
+          <li class="item">
+            <time class="hour" datetime="2026-11-28T09:00">9:00 AM</time>
+            <span class="description"><strong>Train tickets.pdf</strong><small>Document</small></span>
+            <span class="tile file"><svg class="icon" aria-hidden="true"><use href="#file"/></svg></span>
+          </li>
+          <li class="item">
+            <time class="hour" datetime="2026-11-28T18:00">6:00 PM</time>
+            <span class="description"><strong>Crispy potatoes</strong><small>Instagram Reel</small></span>
+            <span class="tile"><svg class="icon" aria-hidden="true"><use href="#reel"/></svg></span>
+          </li>
+        </ol>
+      </section>
+      <div class="bottom">
+        <div class="action"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg>New reminder</div>
+        <span class="gesture" aria-hidden="true"></span>
+      </div>
+    </section>
+
+    <section class="device" aria-label="Shared reel reminder mockup">
+      <div class="status" aria-hidden="true"><span>4:07</span><svg class="status-icons"><use href="#status"/></svg></div>
+      <header class="top">
+        <span class="back" aria-hidden="true"><svg class="icon"><use href="#back"/></svg></span>
+        <h1>Set reminder</h1>
+      </header>
+      <div class="source">
+        <span class="tile"><svg class="icon" aria-hidden="true"><use href="#reel"/></svg></span>
+        <span class="description"><strong>Instagram Reel</strong><small>instagram.com/reel/…</small></span>
+        <svg class="icon tail" aria-hidden="true"><use href="#external"/></svg>
+      </div>
+      <section class="schedule">
+        <h2>When</h2>
+        <div class="presets">
+          <span class="preset">In 1 hour</span>
+          <span class="preset">Tonight</span>
+          <span class="preset selected"><svg class="icon" aria-hidden="true"><use href="#check"/></svg>Tomorrow</span>
+        </div>
+        <div class="date-control">
+          <p class="date-label"><svg class="icon" aria-hidden="true"><use href="#calendar"/></svg>Date &amp; time</p>
+          <p class="readout">9:00 AM</p>
+          <p class="readout-date">Sat, Nov 28</p>
+          <svg class="icon chevron" aria-hidden="true"><use href="#chevron"/></svg>
+        </div>
+        <p class="note"><svg class="icon" aria-hidden="true"><use href="#plus"/></svg>Add a note</p>
+      </section>
+      <div class="bottom">
+        <div class="action save"><svg class="icon" aria-hidden="true"><use href="#bell"/></svg>Save reminder</div>
+        <span class="gesture" aria-hidden="true"></span>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
