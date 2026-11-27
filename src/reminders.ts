@@ -26,6 +26,7 @@ export type Reminder = {
   url: string | null;
   attachments: Attachment[];
   dueAt: number;
+  settledAt?: number;
 };
 
 type Share = { text: string | null; attachments: Attachment[]; failed: number };
@@ -93,6 +94,22 @@ async function saveAndSchedule(reminder: Reminder) {
   }
 }
 
+export function settleReminder(reminder: Reminder) {
+  return serialize(async () => {
+    const settled = { ...reminder, settledAt: Date.now() };
+    const db = getDatabase();
+    await Notifications.cancelScheduledNotificationAsync(reminder.id);
+    try {
+      db.runSync('UPDATE reminders SET data = ? WHERE id = ?', JSON.stringify(settled), reminder.id);
+    } catch (error) {
+      if (!reminder.settledAt && reminder.dueAt > Date.now()) await scheduleReminder(reminder).catch(() => {});
+      throw error;
+    }
+    await Notifications.dismissNotificationAsync(reminder.id).catch(() => {});
+    return settled;
+  });
+}
+
 export function deleteReminder(reminder: Reminder) {
   return serialize(() => cancelAndDelete(reminder));
 }
@@ -103,7 +120,7 @@ async function cancelAndDelete(reminder: Reminder) {
   try {
     db.runSync('DELETE FROM reminders WHERE id = ?', reminder.id);
   } catch (error) {
-    if (reminder.dueAt > Date.now()) await scheduleReminder(reminder).catch(() => {});
+    if (!reminder.settledAt && reminder.dueAt > Date.now()) await scheduleReminder(reminder).catch(() => {});
     throw error;
   }
   await Notifications.dismissNotificationAsync(reminder.id).catch(() => {});
@@ -153,7 +170,7 @@ export function refreshSchedules() {
     await prepareNotifications();
     const now = Date.now();
     for (const reminder of loadReminders()) {
-      if (reminder.dueAt > now) await scheduleReminder(reminder).catch(() => {});
+      if (!reminder.settledAt && reminder.dueAt > now) await scheduleReminder(reminder).catch(() => {});
     }
   });
 }

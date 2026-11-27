@@ -8,7 +8,7 @@ import { Agenda } from './src/Agenda';
 import { Composer } from './src/Composer';
 import { ReminderDetails } from './src/ReminderDetails';
 import {
-  deleteReminder, loadReminders, media, prepareNotifications, refreshSchedules, saveReminder,
+  deleteReminder, loadReminders, media, prepareNotifications, refreshSchedules, saveReminder, settleReminder,
   type Draft, type Reminder,
 } from './src/reminders';
 import { color, type } from './src/theme';
@@ -168,6 +168,17 @@ function RemindLater() {
     }
   }
 
+  async function settle(item: Reminder) {
+    try {
+      const settled = await settleReminder(item);
+      setReminders(items => items.map(reminder => reminder.id === item.id ? settled : reminder));
+      return true;
+    } catch {
+      Alert.alert('Couldn’t settle the reminder', 'Try settling it again.');
+      return false;
+    }
+  }
+
   async function remove(item: Reminder) {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -197,7 +208,7 @@ function RemindLater() {
           onDiscard={closeDraft} onSave={item => void save(item)} />
       </View>}
       {!draft && <View style={selected ? styles.hidden : styles.panel}>
-        <Agenda reminders={reminders} now={now} onOpen={setSelectedId} onNew={() =>
+        <Agenda reminders={reminders} now={now} active={!selected} onSettle={settle} onOpen={setSelectedId} onNew={() =>
           setDrafts(items => [...items, { id: randomUUID(), shared: false, text: '', attachments: [] }])} />
       </View>}
       {selected && <ReminderDetails reminder={selected} busy={busy} onClose={() => setSelectedId(undefined)}
