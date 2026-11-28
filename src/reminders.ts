@@ -207,16 +207,27 @@ export function prepareNotifications() {
 }
 
 export async function scheduleReminder(reminder: Reminder) {
-  const body = reminder.note || (
-    reminder.url ? (isReel(reminder.url) ? 'Instagram Reel' : hostName(reminder.url))
-      : reminder.attachments[0]?.name
-  ) || reminder.text;
+  const { title, note, text, url, attachments } = reminder;
+  const first = attachments[0];
+  const link = instagramLink(url);
+  const source = [
+    url && (link?.reel ? 'Instagram Reel' : hostName(url)),
+    attachments.length > 1 ? `${attachments.length} attachments` : first && fileType(first),
+  ].filter(label => label && label !== title).join(' · ');
+  const caption = url ? text.replace(/https?:\/\/\S+/gi, '').trim() : text;
+  const body = [note, caption, first?.name].find(value => value && value !== title);
+  const previewUri = attachments.find(attachment => attachment.previewUri)?.previewUri;
   await Notifications.scheduleNotificationAsync({
     identifier: reminder.id,
     content: {
-      title: reminder.title,
-      body: body && body !== reminder.title ? shorten(body, 180) : undefined,
-      data: { reminderId: reminder.id },
+      title,
+      subtitle: body && source ? source : undefined,
+      body: body ? shorten(body, 400) : source || undefined,
+      data: {
+        reminderId: reminder.id,
+        ...(previewUri ? { previewUri } : {}),
+        ...(link ? { hasInstagramCover: true } : {}),
+      },
       sound: 'default',
     },
     trigger: {

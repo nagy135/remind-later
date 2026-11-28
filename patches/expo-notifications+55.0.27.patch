@@ -1,0 +1,72 @@
+diff --git a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
+index 610d303..9656e75 100644
+--- a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
++++ b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
+@@ -147,7 +147,10 @@ open class ExpoNotificationBuilder(
+       )
+     )
+
+-    if (notificationContent.containsImage()) {
++    val reminderThumbnail = content.body?.let { loadReminderThumbnail(context, it) }
++    if (reminderThumbnail != null) {
++      builder.setLargeIcon(reminderThumbnail)
++    } else if (notificationContent.containsImage()) {
+       val bitmap = notificationContent.getImage(context)
+       bitmap?.let { builder.setLargeIcon(it) }
+     } else {
+diff --git a/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ReminderThumbnail.kt b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ReminderThumbnail.kt
+new file mode 100644
+index 0000000..db97b3d
+--- /dev/null
++++ b/node_modules/expo-notifications/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ReminderThumbnail.kt
+@@ -0,0 +1,50 @@
++package expo.modules.notifications.notifications.presentation.builders
++
++import android.content.Context
++import android.database.sqlite.SQLiteDatabase
++import android.graphics.Bitmap
++import android.graphics.BitmapFactory
++import android.net.Uri
++import android.util.Base64
++import org.json.JSONObject
++import java.io.File
++
++internal fun loadReminderThumbnail(context: Context, data: JSONObject): Bitmap? {
++  val attachment = runCatching {
++    val uri = Uri.parse(data.optString("previewUri"))
++    val path = uri.path ?: return@runCatching null
++    val file = File(path).canonicalFile
++    val directory = File(context.filesDir, "attachments").canonicalFile
++    if (uri.scheme != "file" || !file.startsWith(directory)) return@runCatching null
++    decodeThumbnail { BitmapFactory.decodeFile(file.path, it) }
++  }.getOrNull()
++  if (attachment != null || !data.optBoolean("hasInstagramCover")) return attachment
++
++  return runCatching {
++    // The agenda may cache the cover after scheduling. Read it at delivery and keep the
++    // bitmap out of the scheduled request, where a large image could exceed Binder limits.
++    val database = File(context.filesDir, "SQLite/reminders.db")
++    val cover = SQLiteDatabase.openDatabase(database.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
++      db.compileStatement("SELECT uri FROM reminder_covers WHERE reminder_id = ?").use { statement ->
++        statement.bindString(1, data.getString("reminderId"))
++        statement.simpleQueryForString()
++      }
++    }
++    val separator = ";base64,"
++    if (!cover.startsWith("data:image/") || separator !in cover) return@runCatching null
++    val bytes = Base64.decode(cover.substringAfter(separator), Base64.DEFAULT)
++    decodeThumbnail { BitmapFactory.decodeByteArray(bytes, 0, bytes.size, it) }
++  }.getOrNull()
++}
++
++private inline fun decodeThumbnail(decode: (BitmapFactory.Options) -> Bitmap?): Bitmap? {
++  val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
++  decode(options)
++  val longestSide = maxOf(options.outWidth, options.outHeight)
++  if (longestSide <= 0) return null
++
++  options.inSampleSize = 1
++  while (longestSide / options.inSampleSize > 192) options.inSampleSize *= 2
++  options.inJustDecodeBounds = false
++  return decode(options)
++}
