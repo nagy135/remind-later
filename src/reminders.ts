@@ -306,16 +306,3 @@ export function relativeDay(value: Date | number, now: Date | number = Date.now(
   if (day === localDay(tomorrow)) return 'Tomorrow';
   return dateLabel(value);
 }
-
-export function timeChoices(now: Date) {
-  const evening = new Date(now);
-  evening.setHours(18, 30, 0, 0);
-  const tomorrow = new Date(now);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  tomorrow.setHours(9, 0, 0, 0);
-  return [
-    { key: 'hour', label: 'In 1 hour', date: new Date(now.getTime() + 60 * 60 * 1000) },
-    ...(evening > now ? [{ key: 'evening', label: 'This evening', date: evening }] : []),
-    { key: 'tomorrow', label: 'Tomorrow', date: tomorrow },
-  ];
-}

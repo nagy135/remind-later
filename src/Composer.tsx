@@ -6,8 +6,9 @@ import { CalendarDays, Check, ChevronRight, Clock3, Link2, Paperclip, X } from '
 import { Action, ActionText, FileTile, Header } from './components';
 import {
   dateLabel, fileType, findUrl, hostName, isReel, media, relativeDay, removeAttachments,
-  shorten, timeChoices, timeLabel, type Attachment, type Draft, type Reminder,
+  shorten, timeLabel, type Attachment, type Draft, type Reminder,
 } from './reminders';
+import { timeChoices } from './schedule';
 import { color, type } from './theme';
 
 export function Composer({
@@ -21,7 +22,9 @@ export function Composer({
   onSave: (reminder: Reminder) => void;
 }) {
   const [choices] = useState(() => timeChoices(new Date()));
-  const [selection, setSelection] = useState({ key: choices[0].key, date: choices[0].date });
+  const [selection, setSelection] = useState<{ key: string; date: Date }>(
+    () => choices[0].date.getTime() > Date.now() ? choices[0] : choices[1],
+  );
   const [text, setText] = useState(draft.text);
   const [note, setNote] = useState('');
   const [attachments, setAttachments] = useState(draft.attachments);
@@ -35,27 +38,33 @@ export function Composer({
     ? `${day}, ${selection.date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`
     : dateLabel(selection.date);
 
-  function chooseCustom() {
+  function chooseTime(key: string, value: Date) {
     DateTimePickerAndroid.open({
-      value: selection.date > new Date() ? selection.date : new Date(),
+      value,
+      mode: 'time',
+      onChange: (event, clock) => {
+        if (event.type !== 'set' || !clock) return;
+        const date = new Date(value);
+        date.setHours(clock.getHours(), clock.getMinutes(), 0, 0);
+        if (date.getTime() <= Date.now()) {
+          Alert.alert('Choose a future time');
+          return;
+        }
+        setSelection({ key, date });
+      },
+    });
+  }
+
+  function chooseCustom() {
+    const now = new Date();
+    DateTimePickerAndroid.open({
+      value: selection.date > now ? selection.date : now,
       mode: 'date',
-      minimumDate: new Date(),
+      minimumDate: now,
       onChange: (dateEvent, day) => {
         if (dateEvent.type !== 'set' || !day) return;
-        DateTimePickerAndroid.open({
-          value: day,
-          mode: 'time',
-          onChange: (timeEvent, clock) => {
-            if (timeEvent.type !== 'set' || !clock) return;
-            const date = new Date(day);
-            date.setHours(clock.getHours(), clock.getMinutes(), 0, 0);
-            if (date.getTime() <= Date.now()) {
-              Alert.alert('Choose a future time');
-              return;
-            }
-            setSelection({ key: 'custom', date });
-          },
-        });
+        day.setHours(selection.date.getHours(), selection.date.getMinutes(), 0, 0);
+        chooseTime('custom', day);
       },
     });
   }
@@ -172,15 +181,19 @@ export function Composer({
         </Text>}
         {draft.shared && !url && !draft.text && !attachments.length && !failed &&
           <Text style={styles.problem}>The other app didn’t send any usable content.</Text>}
-        <View style={styles.selected}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Change time, ${timeLabel(selection.date)}, ${dayLabel}`}
+          disabled={locked} onPress={() => chooseTime(selection.key, selection.date)} style={styles.selected}>
           <View style={styles.grow}>
             <Text style={type.displayTime}>{timeLabel(selection.date)}</Text>
             <Text style={styles.selectedDay}>
               {dayLabel}
             </Text>
           </View>
-          <Clock3 size={29} color={color.brand} strokeWidth={1.65} />
-        </View>
+          <View style={styles.changeTime}>
+            <Clock3 size={19} color={color.brand} strokeWidth={1.65} />
+            <Text style={styles.toolText}>Change time</Text>
+          </View>
+        </Pressable>
         {choices.map(choice => {
           const active = selection.key === choice.key;
           return (
@@ -194,7 +207,7 @@ export function Composer({
             >
               {active && <Check size={16} color={color.brand} />}
               <Text style={[type.label, styles.grow]}>{choice.label}</Text>
-              <Text style={styles.choiceTime}>{timeLabel(choice.date)}</Text>
+              <Text style={styles.choiceTime}>{timeLabel(active ? selection.date : choice.date)}</Text>
             </Pressable>
           );
         })}
@@ -246,6 +259,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.mint, borderRadius: 17, marginTop: 4, marginBottom: 10,
   },
   selectedDay: { color: color.brand, fontWeight: '700', fontSize: 14 },
+  changeTime: { alignItems: 'center', gap: 4 },
   choice: {
     flexDirection: 'row', minHeight: 47, borderRadius: 11, paddingHorizontal: 12, paddingVertical: 8,
     alignItems: 'center', gap: 9, marginBottom: 2,
