@@ -186,15 +186,17 @@ function RemindLater() {
   }
 
   async function remove(item: Reminder) {
-    if (busyRef.current) return;
+    if (busyRef.current) return false;
     busyRef.current = true;
     setBusy(true);
     try {
       await deleteReminder(item);
       setReminders(items => items.filter(reminder => reminder.id !== item.id));
-      setSelectedId(undefined);
+      setSelectedId(id => id === item.id ? undefined : id);
+      return true;
     } catch {
       Alert.alert('Couldn’t delete the reminder', 'Try deleting it again.');
+      return false;
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -214,7 +216,7 @@ function RemindLater() {
           onDiscard={closeDraft} onSave={item => void save(item)} />
       </View>}
       {!draft && <View style={selected ? styles.hidden : styles.panel}>
-        <Agenda reminders={reminders} now={now} active={!selected} onSettle={settle} onOpen={setSelectedId} onNew={() =>
+        <Agenda reminders={reminders} now={now} active={!selected} onSettle={settle} onDelete={remove} onOpen={setSelectedId} onNew={() =>
           setDrafts(items => [...items, { id: randomUUID(), shared: false, text: '', attachments: [] }])} />
       </View>}
       {selected && <ReminderDetails reminder={selected} busy={busy} onClose={() => setSelectedId(undefined)}

@@ -4,12 +4,12 @@ import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'reac
 import { Action, ActionText, FileTile, openReminderLink, reminderSource } from './components';
 import { dateLabel, localDay, relativeDay, timeLabel, type Reminder } from './reminders';
 import { countdownLabel } from './countdown';
-import { SwipeToSettle } from './SwipeToSettle';
+import { ReminderSwipe } from './ReminderSwipe';
 import { ReminderPreview } from './ReminderPreview';
 import { color, type } from './theme';
 
 export function Agenda({
-  reminders, now, active, onNew, onOpen, onSettle,
+  reminders, now, active, onNew, onOpen, onSettle, onDelete,
 }: {
   reminders: Reminder[];
   now: number;
@@ -17,6 +17,7 @@ export function Agenda({
   onNew: () => void;
   onOpen: (id: string) => void;
   onSettle: (item: Reminder) => Promise<boolean>;
+  onDelete: (item: Reminder) => Promise<boolean>;
 }) {
   const upcoming = reminders.filter(item => !item.settledAt && item.dueAt > now);
   const past = reminders.filter(item => !item.settledAt && item.dueAt <= now).reverse();
@@ -43,10 +44,15 @@ export function Agenda({
   function renderRow(item: Reminder, past = false) {
     const focused = focusedId === item.id;
     const settle = () => onSettle(item);
+    async function remove() {
+      if (!await onDelete(item)) return false;
+      setFocusedId(id => id === item.id ? undefined : id);
+      return true;
+    }
     const row = <Row item={item} now={now} past={past} focused={focused}
       onFocus={() => setFocusedId(focused ? undefined : item.id)}
-      onOpen={() => onOpen(item.id)} onSettle={settle} />;
-    return <SwipeToSettle key={item.id} onSettle={settle} restore={showSettled}>{row}</SwipeToSettle>;
+      onOpen={() => onOpen(item.id)} onSettle={settle} onDelete={remove} />;
+    return <ReminderSwipe key={item.id} onSettle={settle} onDelete={remove} restore={showSettled}>{row}</ReminderSwipe>;
   }
   const days = new Map<number, Reminder[]>();
   for (const item of upcoming) {
@@ -106,26 +112,31 @@ export function Agenda({
   );
 }
 
-function Row({ item, now, past, focused, onFocus, onOpen, onSettle }: {
+function Row({ item, now, past, focused, onFocus, onOpen, onSettle, onDelete }: {
   item: Reminder;
   now: number;
   past: boolean;
   focused: boolean;
   onFocus: () => void;
   onOpen: () => void;
-  onSettle?: () => Promise<boolean>;
+  onSettle: () => Promise<boolean>;
+  onDelete: () => Promise<boolean>;
 }) {
   const attachment = item.attachments[0];
   const { url } = item;
   return (
     <View style={focused ? styles.focused : styles.collapsed}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: focused }} onPress={onFocus}
-        accessibilityActions={onSettle ? [{ name: 'settle', label: item.settledAt === undefined ? 'Settle reminder' : 'Restore reminder' }] : undefined}
-        onAccessibilityAction={onSettle ? event => {
+        accessibilityActions={[
+          { name: 'settle', label: item.settledAt === undefined ? 'Settle reminder' : 'Restore reminder' },
+          { name: 'delete', label: 'Delete reminder' },
+        ]}
+        onAccessibilityAction={event => {
           if (event.nativeEvent.actionName === 'settle') void onSettle();
-        } : undefined}
+          if (event.nativeEvent.actionName === 'delete') void onDelete();
+        }}
         style={({ pressed }) => [styles.row, focused && styles.focusedRow, pressed && styles.dimmed]}>
-        {!focused && url && !attachment
+        {!focused && (attachment || url)
           ? <ReminderPreview reminder={item} compact />
           : <FileTile attachment={attachment} url={attachment ? null : url} idea={!url && !attachment} iconOnly />}
         <View style={styles.grow}>

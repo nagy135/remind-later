@@ -2,7 +2,7 @@
   "expo": {
     "name": "Remind Later",
     "slug": "remind-later",
-    "version": "1.4.1",
+    "version": "1.5.0",
     "platforms": ["android"],
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -10,7 +10,7 @@
     "icon": "./assets/android-icon.png",
     "android": {
       "package": "tech.infiniter.remindlater",
-      "versionCode": 9,
+      "versionCode": 10,
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-foreground.png",
         "backgroundColor": "#0D4F45"

@@ -10,7 +10,8 @@ export function ReminderPreview({ reminder, detail = false, compact = false }: {
   detail?: boolean;
   compact?: boolean;
 }) {
-  const { id, url, settledAt, attachments: [attachment] } = reminder;
+  const { id, url, settledAt, attachments } = reminder;
+  const attachment = attachments.find(item => item.previewUri) ?? attachments[0];
   const [result, setResult] = useState<{ id: string; uri: string }>();
   const [failed, setFailed] = useState<string>();
   const cover = settledAt === undefined && result?.id === id ? result.uri : undefined;
@@ -36,8 +37,8 @@ export function ReminderPreview({ reminder, detail = false, compact = false }: {
         setFailed(uri);
         if (!attachment?.previewUri) void discardReminderCover(id, uri).catch(() => {});
       }} style={styles.image} resizeMode={attachment?.mimeType === 'application/pdf' ? 'contain' : 'cover'} />
-      {localVideo && <View style={styles.play}>
-        <Play size={13} fill={color.white} color={color.white} />
+      {localVideo && <View style={[styles.play, compact && styles.compactPlay]}>
+        <Play size={compact ? 8 : 13} fill={color.white} color={color.white} />
       </View>}
     </View>
   );
@@ -52,4 +53,5 @@ const styles = StyleSheet.create({
     position: 'absolute', bottom: 6, left: 6, width: 25, height: 25, borderRadius: 13,
     backgroundColor: '#15322EDD', alignItems: 'center', justifyContent: 'center',
   },
+  compactPlay: { bottom: 3, left: 3, width: 15, height: 15, borderRadius: 8 },
 });
