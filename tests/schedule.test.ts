@@ -8,12 +8,17 @@ test('keeps every date preset at 9 AM when today’s default has passed', () => 
   assert.deepEqual(choices.map(choice => choice.date), [
     new Date(2026, 10, 28, 9),
     new Date(2026, 10, 29, 9),
-    new Date(2026, 11, 5, 9),
-    new Date(2026, 11, 28, 9),
+    new Date(2026, 10, 30, 9),
+    new Date(2026, 11, 1, 9),
   ]);
 });
 
-test('clamps the next-month preset to the last day of a shorter month', () => {
-  const nextMonth = timeChoices(new Date(2028, 0, 31)).find(choice => choice.key === 'month');
-  assert.deepEqual(nextMonth?.date, new Date(2028, 1, 29, 9));
+test('selects the following Monday when today is Monday', () => {
+  const nextWeek = timeChoices(new Date(2026, 10, 30, 8)).find(choice => choice.key === 'week');
+  assert.deepEqual(nextWeek?.date, new Date(2026, 11, 7, 9));
+});
+
+test('starts next month on January 1 across a year boundary', () => {
+  const nextMonth = timeChoices(new Date(2026, 11, 31)).find(choice => choice.key === 'month');
+  assert.deepEqual(nextMonth?.date, new Date(2027, 0, 1, 9));
 });
